@@ -8,6 +8,12 @@ var current_screen: Node = null
 var pending_level_data: LevelData = null   # remember what level to reload after battle
 
 
+func _ready():
+	EventBus.battle_ended.connect(_on_battle_ended)
+
+func _on_battle_ended(result: String):
+	return_to_exploration()
+	
 # --- Public API ---
 
 func load_exploration(level_data: LevelData) -> void:

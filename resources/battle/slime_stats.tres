@@ -4,9 +4,10 @@
 
 [resource]
 script = ExtResource("1_opnjl")
-max_hp = 200
-current_hp = null
+max_hp = 50
+current_hp = 50
 speed = 15
-attack = 30
+attack = 10
+defense = 5
 name = "Slim"
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

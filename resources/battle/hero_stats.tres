@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_61upi")
-current_hp = null
+max_hp = 300
+current_hp = 300
 name = "Sam"
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

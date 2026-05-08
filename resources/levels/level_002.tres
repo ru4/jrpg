@@ -12,5 +12,7 @@ background = ExtResource("1_h3vek")
 foreground_far = ExtResource("2_agoxe")
 depth_cutoff = -20.77
 encounter_chance = 0.2
+encounter_step_distance = 5.0
 spawn_point = "Marker_PlayerSpawn"
+enemy_pool = Array[Array]([["slime", "fox"], ["fox", "slime"], ["fox"]])
 metadata/_custom_type_script = "uid://dpqgtjfpq48cw"

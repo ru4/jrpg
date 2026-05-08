@@ -26,5 +26,11 @@ extends Resource
 
 @export var spawn_point: String = ""          # empty = "PlayerSpawn", otherwise e.g. "PlayerSpawn_LeftDoor"
 
+@export var enemy_pool: Array[Array] = [
+	["slime"],
+	["fox", "slime"],
+	["fox"]
+]   # each element is a possible formation
+
 # Optional: music track, ambience, etc.
 # @export var background_music: AudioStream

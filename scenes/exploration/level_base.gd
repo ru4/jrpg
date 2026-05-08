@@ -107,7 +107,8 @@ func setup(data: LevelData) -> void:
 	if encounter_trigger and data.encounters_enabled:
 		encounter_trigger.setup(player, {
 			"chance": data.encounter_chance,
-			"step_distance": data.encounter_step_distance
+			"step_distance": data.encounter_step_distance,
+			"enemy_pool": data.enemy_pool          # ← inject the pool
 		})
 	# (Note: your comment numbering may shift; adjust as needed)
 
