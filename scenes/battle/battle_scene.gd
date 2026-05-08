@@ -4,25 +4,37 @@ extends Node3D
 var encounter_data: Dictionary = {}
 var pending_data: Dictionary = {}
 
-@onready var player_spawn: Marker3D = $BattleField/PlayerSpawnPoints/PlayerMarker
+@onready var player_spawn: Node3D = $BattleField/PlayerSpawnPoints
 @onready var enemy_spawn_root: Node3D = $BattleField/EnemySpawnPoints
 
-# Status panel
-@onready var hero_hp_label: Label = $UI/StatusPanel/HeroStatus/HeroHPLabel
+@onready var heroes_status_container: VBoxContainer = $UI/StatusPanel/HeroesStatus
 @onready var enemies_status_container: VBoxContainer = $UI/StatusPanel/EnemiesStatus
 
-# Menus
 @onready var command_menu: Panel = $UI/CommandMenu
 @onready var attack_button: Button = $UI/CommandMenu/AttackButton
 @onready var target_menu: Panel = $UI/TargetMenu
 @onready var target_buttons: VBoxContainer = $UI/TargetMenu/TargetButtons
 
+@onready var victory_panel: Panel = $UI/VictoryPanel
+@onready var hero_results_container: VBoxContainer = $UI/VictoryPanel/HeroResults
+@onready var gold_label: Label = $UI/VictoryPanel/GoldEarned
+@onready var continue_button: Button = $UI/VictoryPanel/ContinueButton
+
+@onready var defeat_panel: Panel = $UI/DefeatPanel
+@onready var retry_button: Button = $UI/DefeatPanel/RetryButton
+
 @onready var message_label: Label = $UI/MessageLabel
 @onready var end_battle_button: Button = $UI/EndBattleButton
 
-var hero_max_hp: int = 200
-var enemy_labels: Dictionary = {}      # id -> HP Label
-var enemy_meshes: Dictionary = {}      # id -> MeshInstance3D
+# Cache snapshots for fast lookups
+var party_snapshots: Dictionary = {}   # id -> snapshot
+var enemy_snapshots: Dictionary = {}   # id -> snapshot
+var hero_labels: Dictionary = {}
+var enemy_labels: Dictionary = {}
+var enemy_meshes: Dictionary = {}
+var active_hero_id: String = ""
+
+var hero_rows: Dictionary = {}
 
 func setup(data: Dictionary) -> void:
 	pending_data = data
@@ -31,14 +43,18 @@ func _ready():
 	encounter_data = pending_data
 	pending_data = {}
 
-	spawn_player()
+	spawn_party()
 	spawn_enemy_placeholders()
 
 	command_menu.visible = false
 	target_menu.visible = false
+	victory_panel.visible = false
+	defeat_panel.visible = false
 
 	end_battle_button.pressed.connect(_on_end_battle)
 	attack_button.pressed.connect(_on_attack_pressed)
+	continue_button.pressed.connect(_on_continue_pressed)
+	retry_button.pressed.connect(_on_retry_pressed)
 
 	EventBus.damage_dealt.connect(_on_damage_dealt)
 	EventBus.combatant_defeated.connect(_on_combatant_defeated)
@@ -46,14 +62,25 @@ func _ready():
 	EventBus.player_turn_ready.connect(_on_player_turn_ready)
 	EventBus.combatant_hp_updated.connect(_on_combatant_hp_updated)
 	EventBus.battle_initialized.connect(_on_battle_initialized)
+	EventBus.battle_victory.connect(_on_battle_victory)
+	EventBus.battle_defeat.connect(_on_battle_defeat)
 
-func spawn_player():
-	var model_scene = preload("res://assets/characters/models/Sam/sam.glb")
-	var model = model_scene.instantiate()
-	player_spawn.add_child(model)
-	var anim_player = model.get_node_or_null("AnimationPlayer")
-	if anim_player and anim_player.has_animation("idle"):
-		anim_player.play("idle")
+# ------------------------------------------------------------
+# Spawn visuals
+# ------------------------------------------------------------
+func spawn_party():
+	var party = GameState.party_members
+	var offset_step = 2.0
+	var start_offset = -(party.size() - 1) * offset_step / 2.0
+	for i in range(party.size()):
+		var hero_id = party[i]
+		var model_scene = preload("res://assets/characters/models/Sam/sam.glb")   # to be customised per hero later
+		var model = model_scene.instantiate()
+		model.position = Vector3(start_offset + i * offset_step, 0, 0)
+		player_spawn.add_child(model)
+		var anim_player = model.get_node_or_null("AnimationPlayer")
+		if anim_player and anim_player.has_animation("idle"):
+			anim_player.play("idle")
 
 func spawn_enemy_placeholders():
 	var enemy_names = encounter_data.get("enemies", [])
@@ -69,82 +96,154 @@ func spawn_enemy_placeholders():
 		enemy_spawn_root.add_child(mesh)
 		enemy_meshes[enemy_names[i]] = mesh
 
-# ------------------------------------------------------------------
-# Shared helper – rebuild the entire enemy status panel
-# ------------------------------------------------------------------
-func _rebuild_enemy_status(enemies: Dictionary) -> void:
-	# Clear previous
+# ------------------------------------------------------------
+# Generic row builder
+# ------------------------------------------------------------
+func _add_combatant_row(snapshot: Dictionary, is_player: bool) -> Label:
+	var row = HBoxContainer.new()
+	var name_label = Label.new()
+	name_label.text = snapshot["name"]
+	row.add_child(name_label)
+
+	var hp_label = Label.new()
+	hp_label.text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+	hp_label.name = "HP_" + snapshot["id"]
+	row.add_child(hp_label)
+
+	if is_player:
+		heroes_status_container.add_child(row)
+		hero_labels[snapshot["id"]] = hp_label
+		hero_rows[snapshot["id"]] = row  
+	else:
+		enemies_status_container.add_child(row)
+		enemy_labels[snapshot["id"]] = hp_label
+	return hp_label
+
+func _rebuild_hero_status(party: Dictionary):
+	for child in heroes_status_container.get_children():
+		child.queue_free()
+	hero_labels.clear()
+	hero_rows.clear()
+	for hero_id in party:
+		_add_combatant_row(party[hero_id], true)
+
+func _rebuild_enemy_status(enemies: Dictionary):
 	for child in enemies_status_container.get_children():
 		child.queue_free()
 	enemy_labels.clear()
-
 	for enemy_id in enemies:
-		var e = enemies[enemy_id]
-		var row = HBoxContainer.new()
+		_add_combatant_row(enemies[enemy_id], false)
 
-		var name_label = Label.new()
-		name_label.text = enemy_id
-		row.add_child(name_label)
-
-		var hp_label = Label.new()
-		hp_label.text = "HP: " + str(e["current_hp"]) + "/" + str(e["max_hp"])
-		hp_label.name = "HP_" + enemy_id
-		row.add_child(hp_label)
-
-		enemies_status_container.add_child(row)
-		enemy_labels[enemy_id] = hp_label
-
-# ------------------------------------------------------------------
+# ------------------------------------------------------------
 # EventBus callbacks
-# ------------------------------------------------------------------
-func _on_battle_initialized(hero_hp: int, hero_max_hp: int, enemies: Dictionary):
-	hero_max_hp = hero_max_hp
-	hero_hp_label.text = "HP: " + str(hero_hp) + "/" + str(hero_max_hp)
+# ------------------------------------------------------------
+func _on_battle_initialized(party: Dictionary, enemies: Dictionary):
+	party_snapshots = party
+	enemy_snapshots = enemies
+	_rebuild_hero_status(party)
 	_rebuild_enemy_status(enemies)
 
-func _on_player_turn_ready(data: Dictionary):
-	hero_max_hp = data["hero_max_hp"]
-	hero_hp_label.text = "HP: " + str(data["hero_hp"]) + "/" + str(hero_max_hp)
-	_rebuild_enemy_status(data["enemies"])
+func _on_player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary):
+	active_hero_id = hero_snapshot["id"]
+	party_snapshots[active_hero_id] = hero_snapshot
+	enemy_snapshots = enemies   # update with latest alive data
+
+	# Update hero HP label and highlight
+	for id in hero_labels:
+		var snap = party_snapshots[id]
+		hero_labels[id].text = "HP: " + str(snap["current_hp"]) + "/" + str(snap["max_hp"])
+		#Highlight active row, keep others normal (or slightly dim if you like)
+		hero_rows[id].modulate = Color.WHITE if id == active_hero_id else Color(1, 1, 1, 0.5)
+	_rebuild_enemy_status(enemies)
 
 func _on_combatant_hp_updated(combatant_id: String, current_hp: int, max_hp: int):
-	if combatant_id == "hero":
-		hero_hp_label.text = "HP: " + str(current_hp) + "/" + str(hero_max_hp)
+	# Update cached snapshots
+	if combatant_id in party_snapshots:
+		party_snapshots[combatant_id]["current_hp"] = current_hp
+		party_snapshots[combatant_id]["max_hp"] = max_hp
+	if combatant_id in enemy_snapshots:
+		enemy_snapshots[combatant_id]["current_hp"] = current_hp
+		enemy_snapshots[combatant_id]["max_hp"] = max_hp
+
+	# Update labels
+	if hero_labels.has(combatant_id):
+		hero_labels[combatant_id].text = "HP: " + str(current_hp) + "/" + str(max_hp)
 	elif enemy_labels.has(combatant_id):
 		enemy_labels[combatant_id].text = "HP: " + str(current_hp) + "/" + str(max_hp)
 
 func _on_battle_message(text: String):
 	message_label.text = text
-	if text == "Choose action":
+	if text == "Choose action" or text.ends_with("'s turn!"):
 		command_menu.visible = true
 	else:
 		command_menu.visible = false
 		target_menu.visible = false
 
-func _on_damage_dealt(target_id: String, amount: int):
-	if target_id == "hero":
-		message_label.text = "Hero took " + str(amount) + " damage!"
+func _on_damage_dealt(attacker_id: String, target_id: String, amount: int):
+	var attacker_name = _get_display_name(attacker_id)
+	var target_name = _get_display_name(target_id)
+	if attacker_id in GameState.party_members:
+		message_label.text = attacker_name + " dealt " + str(amount) + " damage to " + target_name + "!"
 	else:
-		message_label.text = target_id + " took " + str(amount) + " damage!"
+		message_label.text = target_name + " took " + str(amount) + " damage from " + attacker_name + "!"
+
+func _get_display_name(id: String) -> String:
+	if party_snapshots.has(id):
+		return party_snapshots[id]["name"]
+	elif enemy_snapshots.has(id):
+		return enemy_snapshots[id]["name"]
+	return id.capitalize()
 
 func _on_combatant_defeated(combatant_id: String):
-	message_label.text = combatant_id + " was defeated!"
+	message_label.text = _get_display_name(combatant_id) + " was defeated!"
 	if enemy_meshes.has(combatant_id):
 		enemy_meshes[combatant_id].visible = false
+	# Grey out label
+	if hero_labels.has(combatant_id):
+		hero_labels[combatant_id].modulate = Color.RED
+	elif enemy_labels.has(combatant_id):
+		enemy_labels[combatant_id].modulate = Color.RED
 
-# ------------------------------------------------------------------
+func _on_battle_victory(exp_per_hero: Dictionary, total_gold: int):
+	command_menu.visible = false
+	target_menu.visible = false
+	message_label.text = ""
+
+	victory_panel.visible = true
+	gold_label.text = "Gold: " + str(total_gold)
+
+	for child in hero_results_container.get_children():
+		child.queue_free()
+
+	for hero_id in exp_per_hero:
+		var data = exp_per_hero[hero_id]
+		var label = Label.new()
+		var hero_name = party_snapshots[hero_id]["name"]
+		var text = hero_name + " +" + str(data["earned"]) + " EXP"
+		if data["leveled_up"]:
+			text += " → Level " + str(data["new_level"]) + "!"
+		label.text = text
+		hero_results_container.add_child(label)
+
+func _on_battle_defeat():
+	command_menu.visible = false
+	target_menu.visible = false
+	message_label.text = ""
+	defeat_panel.visible = true
+
+# ------------------------------------------------------------
 # UI interaction
-# ------------------------------------------------------------------
+# ------------------------------------------------------------
 func _on_attack_pressed():
 	command_menu.visible = false
 	target_menu.visible = true
 
-	# Build target buttons from currently alive enemies (enemy_labels keys)
 	for child in target_buttons.get_children():
 		child.queue_free()
+
 	for enemy_id in enemy_labels:
 		var btn = Button.new()
-		btn.text = enemy_id
+		btn.text = enemy_snapshots[enemy_id]["name"]
 		btn.pressed.connect(func():
 			_on_target_selected(enemy_id)
 		)
@@ -152,7 +251,15 @@ func _on_attack_pressed():
 
 func _on_target_selected(target_id: String):
 	target_menu.visible = false
-	EventBus.action_selected.emit("hero", "attack", target_id)
+	EventBus.action_selected.emit(active_hero_id, "attack", target_id)
+
+func _on_continue_pressed():
+	victory_panel.visible = false
+	EventBus.battle_ended.emit("victory")
+
+func _on_retry_pressed():
+	defeat_panel.visible = false
+	EventBus.battle_ended.emit("defeat")
 
 func _on_end_battle():
 	end_battle_button.disabled = true

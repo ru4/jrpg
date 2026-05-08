@@ -15,37 +15,63 @@ func _ready():
 	EventBus.battle_ended.connect(_on_battle_ended)
 
 # ------------------------------------------------------------
+# Snapshot helper
+# ------------------------------------------------------------
+func _snapshot(id: String) -> Dictionary:
+	var c = combatants[id]
+	var st: CombatantStats = c["stats"]
+	return {
+		"id": id,
+		"name": st.name if st.name != "Unknown" else id.capitalize(),
+		"current_hp": st.current_hp,
+		"max_hp": st.max_hp,
+		"is_player": c["is_player"],
+		"is_alive": c["is_alive"]
+	}
+
+func _snapshot_dict(ids: Array) -> Dictionary:
+	var dict = {}
+	for id in ids:
+		dict[id] = _snapshot(id)
+	return dict
+
+# ------------------------------------------------------------
 # Init
 # ------------------------------------------------------------
 func _on_battle_started(encounter_data: Dictionary):
 	battle_active = false
 
-	# Reset everything
 	combatants.clear()
 	atb_timers.clear()
 	turn_queue.clear()
 	enemies.clear()
 
-	# Hero
-	var hero_stats = load("res://resources/battle/hero_stats.tres") as CombatantStats
-	combatants["hero"] = { "stats": hero_stats, "is_player": true, "is_alive": true }
-	atb_timers["hero"] = 0.0
+	# Party
+	for hero_id in GameState.get_alive_heroes():
+		var stats = GameState.hero_stats[hero_id]
+		combatants[hero_id] = {
+			"stats": stats,
+			"is_player": true,
+			"is_alive": true
+		}
+		atb_timers[hero_id] = 0.0
 
 	# Enemies
 	for enemy_name in encounter_data["enemies"]:
 		var stats_path = "res://resources/battle/" + enemy_name + "_stats.tres"
 		var enemy_stats: CombatantStats = load(stats_path)
-		combatants[enemy_name] = { "stats": enemy_stats, "is_player": false, "is_alive": true }
+		combatants[enemy_name] = {
+			"stats": enemy_stats,
+			"is_player": false,
+			"is_alive": true
+		}
 		atb_timers[enemy_name] = 0.0
 		enemies.append(enemy_name)
 
-	# Load battle scene (fades in)
 	await SceneDirector.load_battle(encounter_data)
 
-	# Send initial stat display
 	_emit_battle_initialized()
 
-	# Show intro message and start ATB
 	EventBus.battle_message.emit(_intro_message(encounter_data["enemies"]))
 	battle_active = true
 
@@ -56,7 +82,6 @@ func _process(delta):
 	if not battle_active:
 		return
 
-	# Fill gauges
 	for id in combatants:
 		if not combatants[id]["is_alive"]:
 			continue
@@ -65,7 +90,6 @@ func _process(delta):
 		if atb_timers[id] >= 1.0 and id not in turn_queue:
 			turn_queue.append(id)
 
-	# Grant next turn (skip dead)
 	while turn_queue.size() > 0 and active_combatant_id == "":
 		var next_id = turn_queue.pop_front()
 		if not combatants[next_id]["is_alive"]:
@@ -74,7 +98,7 @@ func _process(delta):
 		atb_timers[next_id] = 0.0
 
 		if combatants[next_id]["is_player"]:
-			_player_turn()
+			_player_turn(next_id)
 		else:
 			await get_tree().create_timer(1.0).timeout
 			if battle_active and combatants[next_id]["is_alive"]:
@@ -83,16 +107,21 @@ func _process(delta):
 # ------------------------------------------------------------
 # Turn handling
 # ------------------------------------------------------------
-func _player_turn():
-	EventBus.battle_message.emit("Choose action")
-	EventBus.player_turn_ready.emit({
-		"hero_hp": combatants["hero"]["stats"].current_hp,
-		"hero_max_hp": combatants["hero"]["stats"].max_hp,
-		"enemies": _get_alive_enemy_data()
-	})
+func _player_turn(hero_id: String):
+	EventBus.battle_message.emit(_snapshot(hero_id)["name"] + "'s turn!")
+	EventBus.player_turn_ready.emit(
+		_snapshot(hero_id),
+		_get_alive_snapshots(enemies)   # only alive enemies
+	)
 
 func _enemy_turn(enemy_id: String):
-	_perform_attack(enemy_id, "hero")
+	var alive_heroes = []
+	for id in combatants:
+		if combatants[id]["is_player"] and combatants[id]["is_alive"]:
+			alive_heroes.append(id)
+	if alive_heroes.size() > 0:
+		var target = alive_heroes[randi() % alive_heroes.size()]
+		_perform_attack(enemy_id, target)
 
 func _on_action_selected(combatant_id: String, action: String, target_id: String):
 	if combatant_id != active_combatant_id:
@@ -110,7 +139,7 @@ func _perform_attack(attacker_id: String, defender_id: String):
 	var damage = max(1, atk.attack - def.defense / 2)
 	def.current_hp -= damage
 
-	EventBus.damage_dealt.emit(defender_id, damage)
+	EventBus.damage_dealt.emit(attacker_id, defender_id, damage)
 	EventBus.combatant_hp_updated.emit(defender_id, def.current_hp, def.max_hp)
 
 	if def.current_hp <= 0:
@@ -132,10 +161,15 @@ func _check_end_battle():
 				players_alive = true
 			else:
 				enemies_alive = true
+
 	if not players_alive:
-		EventBus.battle_ended.emit("defeat")
+		battle_active = false
+		EventBus.battle_defeat.emit()
 	elif not enemies_alive:
-		EventBus.battle_ended.emit("victory")
+		battle_active = false
+		var total_gold = _calculate_gold()
+		var exp_per_hero = _calculate_and_distribute_exp()
+		EventBus.battle_victory.emit(exp_per_hero, total_gold)
 
 func _on_battle_ended(result: String):
 	battle_active = false
@@ -148,31 +182,62 @@ func _on_battle_ended(result: String):
 # ------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------
-func _get_alive_enemy_data() -> Dictionary:
-	var data = {}
-	for eid in enemies:
-		if combatants[eid]["is_alive"]:
-			var st = combatants[eid]["stats"]
-			data[eid] = { "current_hp": st.current_hp, "max_hp": st.max_hp }
-	return data
+func _get_alive_snapshots(dict_ids: Array) -> Dictionary:
+	var snap = {}
+	for id in dict_ids:
+		if combatants[id]["is_alive"]:
+			snap[id] = _snapshot(id)
+	return snap
 
 func _emit_battle_initialized():
-	var hero = combatants["hero"]["stats"]
+	var party_ids = []
+	for id in combatants:
+		if combatants[id]["is_player"]:
+			party_ids.append(id)
 	EventBus.battle_initialized.emit(
-		hero.current_hp, hero.max_hp, _get_alive_enemy_data()
+		_snapshot_dict(party_ids),
+		_snapshot_dict(enemies)   # enemies list already contains only alive? Actually enemies are alive at start.
 	)
 
 func _intro_message(enemy_names: Array) -> String:
 	var count = enemy_names.size()
+	var names = []
+	for e in enemy_names:
+		names.append(_snapshot(e)["name"])
 	if count == 1:
-		return "A wild " + enemy_names[0] + " appears!"
+		return "A " + names[0] + " appears!"
 	elif count == 2:
-		return "Wild " + enemy_names[0] + " and " + enemy_names[1] + " appear!"
+		return names[0] + " and " + names[1] + " appear!"
 	else:
-		var msg = "Wild "
-		for i in range(count):
-			if i == count - 1:
-				msg += "and " + enemy_names[i]
-			else:
-				msg += enemy_names[i] + ", "
-		return msg + " appear!"
+		return "Wild " + ", ".join(names.slice(0, -1)) + " and " + names[-1] + " appear!"
+
+func _calculate_exp() -> int:
+	var total = 0
+	for eid in enemies:
+		total += combatants[eid]["stats"].exp_yield
+	return total
+
+func _calculate_gold() -> int:
+	var total = 0
+	for eid in enemies:
+		total += combatants[eid]["stats"].gold_yield
+	return total
+
+func _calculate_and_distribute_exp() -> Dictionary:
+	var total_exp = _calculate_exp()
+	var alive_heroes = []
+	for id in combatants:
+		if combatants[id]["is_player"] and combatants[id]["is_alive"]:
+			alive_heroes.append(id)
+	if alive_heroes.size() == 0:
+		return {}
+	var exp_each = total_exp / alive_heroes.size()
+	var result = {}
+	for hero_id in alive_heroes:
+		var leveled = GameState.add_exp(hero_id, exp_each)
+		result[hero_id] = {
+			"earned": exp_each,
+			"leveled_up": leveled,
+			"new_level": GameState.hero_level[hero_id]
+		}
+	return result

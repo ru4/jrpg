@@ -2,6 +2,12 @@
 
 [ext_resource type="Script" uid="uid://dmtd6egv54i5" path="res://scenes/battle/battle_scene.gd" id="1_3hov6"]
 
+[sub_resource type="LabelSettings" id="LabelSettings_3hov6"]
+font_size = 30
+
+[sub_resource type="LabelSettings" id="LabelSettings_6iigb"]
+font_size = 30
+
 [node name="BattleScene" type="Node3D" unique_id=1515390053]
 script = ExtResource("1_3hov6")
 
@@ -27,16 +33,10 @@ offset_top = 512.0
 offset_right = 775.0
 offset_bottom = 690.0
 
-[node name="HeroStatus" type="VBoxContainer" parent="UI/StatusPanel" unique_id=1644358261]
+[node name="HeroesStatus" type="VBoxContainer" parent="UI/StatusPanel" unique_id=1644358261]
 layout_mode = 0
 offset_right = 167.0
 offset_bottom = 179.0
-
-[node name="HeroNameLabel" type="Label" parent="UI/StatusPanel/HeroStatus" unique_id=171638564]
-layout_mode = 2
-
-[node name="HeroHPLabel" type="Label" parent="UI/StatusPanel/HeroStatus" unique_id=1826984034]
-layout_mode = 2
 
 [node name="EnemiesStatus" type="VBoxContainer" parent="UI/StatusPanel" unique_id=633883792]
 layout_mode = 0
@@ -80,3 +80,65 @@ offset_bottom = 231.0
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0
+
+[node name="VictoryPanel" type="Panel" parent="UI" unique_id=123053043]
+offset_left = 219.0
+offset_top = 19.0
+offset_right = 1197.0
+offset_bottom = 720.0
+
+[node name="VictoryLabel" type="Label" parent="UI/VictoryPanel" unique_id=730057739]
+layout_mode = 0
+offset_left = 426.0
+offset_top = 51.0
+offset_right = 632.0
+offset_bottom = 113.0
+text = "Victory!"
+label_settings = SubResource("LabelSettings_3hov6")
+
+[node name="GoldEarned" type="Label" parent="UI/VictoryPanel" unique_id=410630783]
+layout_mode = 0
+offset_left = 667.0
+offset_top = 363.0
+offset_right = 814.0
+offset_bottom = 424.0
+
+[node name="ContinueButton" type="Button" parent="UI/VictoryPanel" unique_id=277422070]
+layout_mode = 0
+offset_left = 464.0
+offset_top = 637.0
+offset_right = 543.0
+offset_bottom = 668.0
+text = "Continue"
+
+[node name="HeroResults" type="VBoxContainer" parent="UI/VictoryPanel" unique_id=504646114]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 112.0
+offset_right = 429.0
+offset_bottom = 423.0
+
+[node name="DefeatPanel" type="Panel" parent="UI" unique_id=809141844]
+offset_left = 341.0
+offset_top = 131.0
+offset_right = 1104.0
+offset_bottom = 447.0
+
+[node name="DefeatLabel" type="Label" parent="UI/DefeatPanel" unique_id=364250941]
+layout_mode = 0
+offset_left = 320.0
+offset_top = 69.0
+offset_right = 498.0
+offset_bottom = 156.0
+text = "Defeat!
+"
+label_settings = SubResource("LabelSettings_6iigb")
+
+[node name="RetryButton" type="Button" parent="UI/DefeatPanel" unique_id=483690015]
+layout_mode = 0
+offset_left = 348.0
+offset_top = 244.0
+offset_right = 398.0
+offset_bottom = 275.0
+text = "Retry
+"
