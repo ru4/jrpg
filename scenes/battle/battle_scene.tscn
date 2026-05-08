@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://cjfw0o5tag6ek"]
+
+[ext_resource type="Script" uid="uid://dmtd6egv54i5" path="res://scenes/battle/battle_scene.gd" id="1_3hov6"]
+
+[node name="BattleScene" type="Control" unique_id=2131303103]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_3hov6")
+
+[node name="Label" type="Label" parent="." unique_id=928366977]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+text = "BATTLE"
+
+[node name="Button" type="Button" parent="." unique_id=2087320927]
+layout_mode = 0
+offset_left = 79.0
+offset_top = 1.0
+offset_right = 167.0
+offset_bottom = 32.0
+text = "End Battle"

@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://du1wbfpcr45ef"]
+
+[ext_resource type="Script" uid="uid://dp6ftmbt3gbsq" path="res://scenes/ui/dialogue_box.gd" id="1_xg44k"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xg44k"]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+bg_color = Color(0, 0, 0, 0.49019608)
+
+[node name="DialogueBox" type="Control" unique_id=1013608238]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_xg44k")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1743789774]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 623.0
+offset_right = 1365.0
+offset_bottom = 762.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_xg44k")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="PanelContainer" unique_id=1764932931]
+layout_mode = 2

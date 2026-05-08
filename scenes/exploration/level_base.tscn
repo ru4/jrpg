@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://bdr17qyhag5xa"]
+
+[ext_resource type="Script" uid="uid://ekxtrry0uba5" path="res://scenes/exploration/level_base.gd" id="1_qlgqc"]
+[ext_resource type="Script" uid="uid://bqwl8ihryettj" path="res://scenes/exploration/encounter_trigger.gd" id="2_87kcg"]
+[ext_resource type="Script" uid="uid://dqwuaxlnn0j2w" path="res://scenes/exploration/dialogue_trigger_spawner.gd" id="3_fve81"]
+[ext_resource type="Script" uid="uid://bkqcmh3qkuyy4" path="res://scripts/components/dialogue/dialogue_handler.gd" id="4_ons4g"]
+
+[node name="LevelBase" type="Node2D" unique_id=1072692043]
+script = ExtResource("1_qlgqc")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1124467638]
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="." unique_id=889814276]
+z_index = 1
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Viewport3D" type="SubViewport" parent="ViewportContainer" unique_id=1167744227]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(1376, 768)
+render_target_update_mode = 4
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="ViewportContainer/Viewport3D" unique_id=1418912953]
+
+[node name="PlayerSpawn" type="Marker3D" parent="ViewportContainer/Viewport3D" unique_id=1744170840]
+
+[node name="ForegroundFar" type="TextureRect" parent="." unique_id=877512761]
+z_index = 2
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="ForegroundNear" type="TextureRect" parent="." unique_id=169542237]
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="EncounterTrigger" type="Node" parent="." unique_id=1915298304]
+script = ExtResource("2_87kcg")
+
+[node name="DialogueTriggerSpawner" type="Node" parent="." unique_id=1046110854]
+script = ExtResource("3_fve81")
+
+[node name="DialogueHandler" type="Node" parent="." unique_id=1922739309]
+script = ExtResource("4_ons4g")

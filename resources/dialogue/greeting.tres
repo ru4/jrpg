@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3 uid="uid://cre0m7fgoqbmn"]
+
+[ext_resource type="Script" uid="uid://dsnkxqxmhxe37" path="res://resources/dialogue/dialogue_data.gd" id="1_hl2jb"]
+
+[resource]
+script = ExtResource("1_hl2jb")
+lines = Array[String](["\"Hello there! Welcome to the world of Godot.\"", "\"This is a test dialogue.\""])
+metadata/_custom_type_script = "uid://dsnkxqxmhxe37"

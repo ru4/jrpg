@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://bun4llg5v8a3f"]
+
+[ext_resource type="Script" uid="uid://dpqgtjfpq48cw" path="res://resources/levels/level_data.gd" id="1_fchxy"]
+[ext_resource type="Texture2D" uid="uid://b8mcrvc4afbjd" path="res://assets/backgrounds/level_003.png" id="1_yheay"]
+[ext_resource type="PackedScene" uid="uid://duhk7gsgfi5m7" path="res://assets/levels/level_003.glb" id="2_1anql"]
+
+[resource]
+script = ExtResource("1_fchxy")
+level_glb = ExtResource("2_1anql")
+background = ExtResource("1_yheay")
+spawn_point = "Marker_PlayerSpawn"
+metadata/_custom_type_script = "uid://dpqgtjfpq48cw"

@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://0jxybpkja67h"]
+
+[ext_resource type="Script" uid="uid://dwc0nmf5vc1qs" path="res://scripts/components/movement/player_character.gd" id="1_bderl"]
+[ext_resource type="PackedScene" uid="uid://camsxvv1ubhlk" path="res://assets/characters/models/Sam/sam.glb" id="2_70jcy"]
+[ext_resource type="Script" uid="uid://bxk2opbk1l1m7" path="res://scripts/components/animation/character_animation_controller.gd" id="3_kl2it"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bderl"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kl2it"]
+animation = &"idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_g8gqo"]
+animation = &"walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_xgp45"]
+animation = &"run"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_bj67o"]
+blend_point_0/node = SubResource("AnimationNodeAnimation_kl2it")
+blend_point_0/pos = 0.0
+blend_point_1/node = SubResource("AnimationNodeAnimation_g8gqo")
+blend_point_1/pos = 0.6
+blend_point_2/node = SubResource("AnimationNodeAnimation_xgp45")
+blend_point_2/pos = 1.0
+min_space = 0.0
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_psu3j"]
+graph_offset = Vector2(-23.039993, -63.35998)
+nodes/output/position = Vector2(510, 70)
+nodes/Locomotion/node = SubResource("AnimationNodeBlendSpace1D_bj67o")
+nodes/Locomotion/position = Vector2(40, 60)
+node_connections = [&"output", 0, &"Locomotion"]
+
+[node name="PlayerCharacter" type="CharacterBody3D" unique_id=1874916136]
+script = ExtResource("1_bderl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1920667454]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_bderl")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=335741101]
+root_node = NodePath("../sam")
+tree_root = SubResource("AnimationNodeBlendTree_psu3j")
+anim_player = NodePath("../sam/AnimationPlayer")
+parameters/Locomotion/blend_position = 0.0
+
+[node name="sam" parent="." unique_id=523785295 instance=ExtResource("2_70jcy")]
+script = ExtResource("3_kl2it")
+
+[node name="AnimationController" type="Node" parent="." unique_id=963674542 node_paths=PackedStringArray("animation_tree")]
+script = ExtResource("3_kl2it")
+animation_tree = NodePath("../AnimationTree")

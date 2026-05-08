@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://vjygnlfpajfg"]
+
+[ext_resource type="Texture2D" uid="uid://cvsftd4slb4fl" path="res://assets/characters/models/Sam/sam_texture_pbr_20250901.png" id="1_anjrw"]
+
+[resource]
+resource_name = "Materialmat"
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.75, 0.75, 0.75, 1)
+albedo_texture = ExtResource("1_anjrw")
