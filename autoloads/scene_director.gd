@@ -24,7 +24,7 @@ func load_battle(encounter_data: Dictionary) -> void:
 	await TransitionManager.fade_to_black()
 	_clear_screen()
 	var battle = BATTLE_SCENE.instantiate()
-	# (you could also inject encounter_data here)
+	battle.setup(encounter_data)          # ← inject the data
 	get_tree().root.add_child(battle)
 	current_screen = battle
 	await TransitionManager.fade_clear()
