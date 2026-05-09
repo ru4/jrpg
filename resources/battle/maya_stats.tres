@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_61upi")
 name = "Maya"
-max_hp = 1
-current_hp = 1
+current_hp = 100
+speed = 5
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

@@ -24,3 +24,6 @@ signal battle_victory(exp_per_hero: Dictionary, total_gold: int)
 signal battle_defeat()
 
 signal battle_message(text: String)
+
+signal atb_progress_updated(combatant_id: String, progress: float)
+# progress is 0.0 to 1.0

@@ -36,6 +36,8 @@ var active_hero_id: String = ""
 
 var hero_rows: Dictionary = {}
 
+var hero_atb_bars: Dictionary = {}   # hero_id -> ProgressBar
+
 func setup(data: Dictionary) -> void:
 	pending_data = data
 
@@ -64,6 +66,8 @@ func _ready():
 	EventBus.battle_initialized.connect(_on_battle_initialized)
 	EventBus.battle_victory.connect(_on_battle_victory)
 	EventBus.battle_defeat.connect(_on_battle_defeat)
+	
+	EventBus.atb_progress_updated.connect(_on_atb_progress_updated)
 
 # ------------------------------------------------------------
 # Spawn visuals
@@ -111,19 +115,33 @@ func _add_combatant_row(snapshot: Dictionary, is_player: bool) -> Label:
 	row.add_child(hp_label)
 
 	if is_player:
-		heroes_status_container.add_child(row)
+		var atb_bar = ProgressBar.new()
+		atb_bar.min_value = 0.0
+		atb_bar.max_value = 1.0
+		atb_bar.value = 0.0
+		atb_bar.custom_minimum_size = Vector2(80, 6)
+		# Wrap row + bar together
+		var wrapper = VBoxContainer.new()
+		wrapper.add_child(row)
+		wrapper.add_child(atb_bar)
+		heroes_status_container.add_child(wrapper)
+
 		hero_labels[snapshot["id"]] = hp_label
-		hero_rows[snapshot["id"]] = row  
+		hero_atb_bars[snapshot["id"]] = atb_bar
+		hero_rows[snapshot["id"]] = wrapper   # for highlighting
 	else:
 		enemies_status_container.add_child(row)
 		enemy_labels[snapshot["id"]] = hp_label
-	return hp_label
 
+	return hp_label
+	
 func _rebuild_hero_status(party: Dictionary):
 	for child in heroes_status_container.get_children():
 		child.queue_free()
 	hero_labels.clear()
 	hero_rows.clear()
+	hero_atb_bars.clear()
+
 	for hero_id in party:
 		_add_combatant_row(party[hero_id], true)
 
@@ -252,6 +270,11 @@ func _on_target_selected(target_id: String):
 	target_menu.visible = false
 	EventBus.action_selected.emit(active_hero_id, "attack", target_id)
 
+func _on_atb_progress_updated(combatant_id: String, progress: float):
+	if hero_atb_bars.has(combatant_id):
+		hero_atb_bars[combatant_id].value = progress
+		
+		
 func _on_continue_pressed():
 	victory_panel.visible = false
 	EventBus.battle_ended.emit("victory")

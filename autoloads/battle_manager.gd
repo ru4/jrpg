@@ -85,24 +85,27 @@ func _process(delta):
 	for id in combatants:
 		if not combatants[id]["is_alive"]:
 			continue
+		if id == active_combatant_id:      # ← pause while acting
+			continue
+			
 		var speed_stat = combatants[id]["stats"].speed
-		atb_timers[id] += atb_base_speed * (speed_stat / 20.0) * delta
-		if atb_timers[id] >= 1.0 and id not in turn_queue:
+		var new_progress = atb_timers[id] + atb_base_speed * (speed_stat / 20.0) * delta
+		atb_timers[id] = new_progress
+
+		# Emit ATB progress for visible combatants (heroes only here)
+		if combatants[id]["is_player"]:
+			EventBus.atb_progress_updated.emit(id, new_progress)
+
+		if new_progress >= 1.0 and id not in turn_queue:
 			turn_queue.append(id)
+			
 
 	while turn_queue.size() > 0 and active_combatant_id == "":
 		var next_id = turn_queue.pop_front()
 		if not combatants[next_id]["is_alive"]:
 			continue
-		active_combatant_id = next_id
-		atb_timers[next_id] = 0.0
-
-		if combatants[next_id]["is_player"]:
-			_player_turn(next_id)
-		else:
-			await get_tree().create_timer(1.0).timeout
-			if battle_active and combatants[next_id]["is_alive"]:
-				_enemy_turn(next_id)
+		_start_turn(next_id)   # handles ATB reset, signal, and turn logic
+		
 
 # ------------------------------------------------------------
 # Turn handling
@@ -145,13 +148,23 @@ func _execute_action(user_id: String, action: String, target_id: String):
 			push_warning("Unknown action: " + action)
 
 
+func _start_turn(combatant_id: String):
+	active_combatant_id = combatant_id
+	atb_timers[combatant_id] = 0.0
+	if combatants[combatant_id]["is_player"]:
+		EventBus.atb_progress_updated.emit(combatant_id, 0.0)
+		_player_turn(combatant_id)
+	else:
+		# Enemy turn: brief delay then act
+		await get_tree().create_timer(1.0).timeout
+		if battle_active and combatants[combatant_id]["is_alive"]:
+			_enemy_turn(combatant_id)
+			
 func _end_current_turn():
 	# Brief pause so the player can see the last message
 	await get_tree().create_timer(1.0).timeout
-	# Reset the active combatant's ATB and release the turn
+	# Clean up defending flag and release the active combatant
 	if active_combatant_id != "":
-		atb_timers[active_combatant_id] = 0.0
-		# Clear defending flag if it was set (optional)
 		combatants[active_combatant_id].erase("defending")
 		active_combatant_id = ""
 		

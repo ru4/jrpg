@@ -26,6 +26,7 @@ transform = Transform3D(-0.7325429, 0.1111794, -0.6715803, 0, 0.98657215, 0.1633
 
 [node name="DebugSphere" type="MeshInstance3D" parent="BattleField/PlayerSpawnPoints" unique_id=2022917344]
 transform = Transform3D(1, 0, 0, 0, 4, 0, 0, 0, 1, 0, 1, 0)
+visible = false
 mesh = SubResource("SphereMesh_3hov6")
 
 [node name="EnemySpawnPoints" type="Node3D" parent="BattleField" unique_id=71870695]
@@ -33,6 +34,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12.38702)
 
 [node name="DebugSphere" type="MeshInstance3D" parent="BattleField/EnemySpawnPoints" unique_id=418150550]
 transform = Transform3D(1, 0, 0, 0, 4, 0, 0, 0, 1, 0, 1, 0)
+visible = false
 mesh = SubResource("SphereMesh_3hov6")
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=439163340]
@@ -81,10 +83,10 @@ offset_bottom = 32.0
 text = "End Battle"
 
 [node name="TargetMenu" type="Panel" parent="UI" unique_id=1404146554]
-offset_left = 65.0
-offset_top = 42.0
-offset_right = 381.0
-offset_bottom = 231.0
+offset_left = 990.0
+offset_top = 525.0
+offset_right = 1306.0
+offset_bottom = 714.0
 
 [node name="TargetButtons" type="VBoxContainer" parent="UI/TargetMenu" unique_id=641390079]
 layout_mode = 0
