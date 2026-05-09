@@ -121,37 +121,74 @@ func _enemy_turn(enemy_id: String):
 			alive_heroes.append(id)
 	if alive_heroes.size() > 0:
 		var target = alive_heroes[randi() % alive_heroes.size()]
-		_perform_attack(enemy_id, target)
-
+		_execute_action(enemy_id, "attack", target)
+		_end_current_turn()
+		
 func _on_action_selected(combatant_id: String, action: String, target_id: String):
 	if combatant_id != active_combatant_id:
 		return
+
+	# Execute the action (this may modify stats, emit signals)
+	_execute_action(combatant_id, action, target_id)
+
+	# End the current turn after the action is fully resolved
+	_end_current_turn()
+
+func _execute_action(user_id: String, action: String, target_id: String):
 	match action:
 		"attack":
-			_perform_attack(combatant_id, target_id)
+			_action_attack(user_id, target_id)
+		"defend":
+			_action_defend(user_id)
+		# "magic", "item", etc. — add more here later
+		_:
+			push_warning("Unknown action: " + action)
 
+
+func _end_current_turn():
+	# Brief pause so the player can see the last message
+	await get_tree().create_timer(1.0).timeout
+	# Reset the active combatant's ATB and release the turn
+	if active_combatant_id != "":
+		atb_timers[active_combatant_id] = 0.0
+		# Clear defending flag if it was set (optional)
+		combatants[active_combatant_id].erase("defending")
+		active_combatant_id = ""
+		
+		
+					
 # ------------------------------------------------------------
 # Combat resolution
 # ------------------------------------------------------------
-func _perform_attack(attacker_id: String, defender_id: String):
-	var atk = combatants[attacker_id]["stats"]
+func _apply_damage(attacker_id: String, defender_id: String, damage: int):
 	var def = combatants[defender_id]["stats"]
-	var damage = max(1, atk.attack - def.defense / 2)
 	def.current_hp -= damage
 
+	# Emit the damage event (for message display)
 	EventBus.damage_dealt.emit(attacker_id, defender_id, damage)
+
+	# Emit updated snapshot for the defender
 	EventBus.combatant_snapshot_updated.emit(_snapshot(defender_id))
 
+	# Check for death
 	if def.current_hp <= 0:
 		def.current_hp = 0
 		combatants[defender_id]["is_alive"] = false
 		EventBus.combatant_defeated.emit(defender_id)
-		_check_end_battle()
 
-	await get_tree().create_timer(1.0).timeout
-	atb_timers[active_combatant_id] = 0.0
-	active_combatant_id = ""
+	# Check if the battle is over (victory/defeat)
+	_check_end_battle()
+	
+func _action_attack(attacker_id: String, defender_id: String):
+	var atk = combatants[attacker_id]["stats"]
+	var def = combatants[defender_id]["stats"]
+	var damage = max(1, atk.attack - def.defense / 2)
+	_apply_damage(attacker_id, defender_id, damage)	
 
+func _action_defend(user_id: String):
+	combatants[user_id]["defending"] = true
+	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
+		
 func _check_end_battle():
 	var players_alive = false
 	var enemies_alive = false
@@ -178,6 +215,7 @@ func _on_battle_ended(result: String):
 	turn_queue.clear()
 	active_combatant_id = ""
 	enemies.clear()
+
 
 # ------------------------------------------------------------
 # Helpers
