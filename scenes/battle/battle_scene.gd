@@ -116,6 +116,7 @@ func _add_combatant_row(snapshot: Dictionary, is_player: bool) -> Label:
 
 	if is_player:
 		var atb_bar = ProgressBar.new()
+		atb_bar.show_percentage = false
 		atb_bar.min_value = 0.0
 		atb_bar.max_value = 1.0
 		atb_bar.value = 0.0

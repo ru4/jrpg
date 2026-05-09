@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bdr17qyhag5xa"]
 
 [ext_resource type="Script" uid="uid://ekxtrry0uba5" path="res://scenes/exploration/level_base.gd" id="1_qlgqc"]
-[ext_resource type="Script" uid="uid://bqwl8ihryettj" path="res://scenes/exploration/encounter_trigger.gd" id="2_87kcg"]
-[ext_resource type="Script" uid="uid://dqwuaxlnn0j2w" path="res://scenes/exploration/dialogue_trigger_spawner.gd" id="3_fve81"]
+[ext_resource type="Script" uid="uid://bqwl8ihryettj" path="res://scripts/components/encounter/encounter_trigger.gd" id="2_87kcg"]
+[ext_resource type="Script" uid="uid://dqwuaxlnn0j2w" path="res://scripts/components/dialogue/dialogue_trigger_spawner.gd" id="3_fve81"]
 [ext_resource type="Script" uid="uid://bkqcmh3qkuyy4" path="res://scripts/components/dialogue/dialogue_handler.gd" id="4_ons4g"]
 
 [node name="LevelBase" type="Node2D" unique_id=1072692043]
