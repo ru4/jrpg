@@ -15,7 +15,7 @@ signal player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary)
 signal action_selected(combatant_id: String, action: String, target_id: String)
 signal damage_dealt(attacker_id: String, target_id: String, amount: int)
 
-signal combatant_hp_updated(combatant_id: String, current_hp: int, max_hp: int)
+signal combatant_snapshot_updated(snapshot: Dictionary)
 signal combatant_defeated(combatant_id: String)
 
 signal battle_victory(exp_per_hero: Dictionary, total_gold: int)

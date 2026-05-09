@@ -60,7 +60,7 @@ func _ready():
 	EventBus.combatant_defeated.connect(_on_combatant_defeated)
 	EventBus.battle_message.connect(_on_battle_message)
 	EventBus.player_turn_ready.connect(_on_player_turn_ready)
-	EventBus.combatant_hp_updated.connect(_on_combatant_hp_updated)
+	EventBus.combatant_snapshot_updated.connect(_on_combatant_snapshot_updated)
 	EventBus.battle_initialized.connect(_on_battle_initialized)
 	EventBus.battle_victory.connect(_on_battle_victory)
 	EventBus.battle_defeat.connect(_on_battle_defeat)
@@ -70,7 +70,7 @@ func _ready():
 # ------------------------------------------------------------
 func spawn_party():
 	var party = GameState.party_members
-	var offset_step = 2.0
+	var offset_step = 3.0
 	var start_offset = -(party.size() - 1) * offset_step / 2.0
 	for i in range(party.size()):
 		var hero_id = party[i]
@@ -156,21 +156,20 @@ func _on_player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary):
 		hero_rows[id].modulate = Color.WHITE if id == active_hero_id else Color(1, 1, 1, 0.5)
 	_rebuild_enemy_status(enemies)
 
-func _on_combatant_hp_updated(combatant_id: String, current_hp: int, max_hp: int):
-	# Update cached snapshots
-	if combatant_id in party_snapshots:
-		party_snapshots[combatant_id]["current_hp"] = current_hp
-		party_snapshots[combatant_id]["max_hp"] = max_hp
-	if combatant_id in enemy_snapshots:
-		enemy_snapshots[combatant_id]["current_hp"] = current_hp
-		enemy_snapshots[combatant_id]["max_hp"] = max_hp
+func _on_combatant_snapshot_updated(snapshot: Dictionary):
+	var id = snapshot["id"]
+	# Update caches
+	if id in party_snapshots:
+		party_snapshots[id] = snapshot
+	elif id in enemy_snapshots:
+		enemy_snapshots[id] = snapshot
 
-	# Update labels
-	if hero_labels.has(combatant_id):
-		hero_labels[combatant_id].text = "HP: " + str(current_hp) + "/" + str(max_hp)
-	elif enemy_labels.has(combatant_id):
-		enemy_labels[combatant_id].text = "HP: " + str(current_hp) + "/" + str(max_hp)
-
+	# Update UI (HP for now, more fields later)
+	if hero_labels.has(id):
+		hero_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+	elif enemy_labels.has(id):
+		enemy_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+		
 func _on_battle_message(text: String):
 	message_label.text = text
 	if text == "Choose action" or text.ends_with("'s turn!"):

@@ -140,7 +140,7 @@ func _perform_attack(attacker_id: String, defender_id: String):
 	def.current_hp -= damage
 
 	EventBus.damage_dealt.emit(attacker_id, defender_id, damage)
-	EventBus.combatant_hp_updated.emit(defender_id, def.current_hp, def.max_hp)
+	EventBus.combatant_snapshot_updated.emit(_snapshot(defender_id))
 
 	if def.current_hp <= 0:
 		def.current_hp = 0
