@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bc7o3ympbqlvh"]
+
+[ext_resource type="Script" uid="uid://d0lbvaq4peedf" path="res://resources/items/item_data.gd" id="1_h3xj8"]
+
+[resource]
+script = ExtResource("1_h3xj8")
+item_id = "potion"
+item_name = "Potion"
+description = "Restores 50 HP."
+effect_type = "heal_hp"
+effect_value = 50
+metadata/_custom_type_script = "uid://d0lbvaq4peedf"

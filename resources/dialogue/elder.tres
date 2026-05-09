@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3 uid="uid://dqc2ncu8wroev"]
+
+[ext_resource type="Script" uid="uid://dsnkxqxmhxe37" path="res://resources/dialogue/dialogue_data.gd" id="1_tuxpv"]
+
+[resource]
+script = ExtResource("1_tuxpv")
+lines = Array[String](["\"Hello im elder\"", "\"whats your name?\""])
+metadata/_custom_type_script = "uid://dsnkxqxmhxe37"

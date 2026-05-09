@@ -13,6 +13,15 @@ var hero_exp: Dictionary = {}          # hero_id -> int
 var hero_level: Dictionary = {}        # hero_id -> int
 var hero_next_level: Dictionary = {}   # hero_id -> int
 
+# item_id -> count
+var inventory: Dictionary = {
+	"potion": 3,
+	
+}
+
+# item_id -> ItemData (loaded at startup)
+var item_database: Dictionary = {}
+
 
 func _ready():
 	# Load all hero stats at game start
@@ -26,7 +35,21 @@ func _ready():
 		hero_level[hero_id] = hero_stats[hero_id].level
 		hero_next_level[hero_id] = hero_stats[hero_id].exp_to_next
 		
+
+	# Load item database
+	var dir = DirAccess.open("res://resources/items/")
+	if dir:
+		dir.list_dir_begin()
+		var file_name = dir.get_next()
+		while file_name != "":
+			if file_name.ends_with(".tres"):
+				var item = load("res://resources/items/" + file_name) as ItemData
+				if item and item.item_id != "":
+					item_database[item.item_id] = item
+			file_name = dir.get_next()
+		dir.list_dir_end()
 		
+			
 func get_alive_heroes() -> Array:
 	var alive = []
 	for id in party_members:
@@ -54,4 +77,13 @@ func add_exp(hero_id: String, amount: int) -> bool:
 
 func get_all_hero_ids() -> Array:
 	return party_members  # or filter by alive if needed
+	
+
+func use_item(item_id: String) -> ItemData:
+	if not inventory.has(item_id) or inventory[item_id] <= 0:
+		return null
+	inventory[item_id] -= 1
+	if inventory[item_id] <= 0:
+		inventory.erase(item_id)
+	return item_database.get(item_id, null)
 	

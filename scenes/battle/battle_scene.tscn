@@ -30,7 +30,7 @@ visible = false
 mesh = SubResource("SphereMesh_3hov6")
 
 [node name="EnemySpawnPoints" type="Node3D" parent="BattleField" unique_id=71870695]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12.38702)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 12.38702)
 
 [node name="DebugSphere" type="MeshInstance3D" parent="BattleField/EnemySpawnPoints" unique_id=418150550]
 transform = Transform3D(1, 0, 0, 0, 4, 0, 0, 0, 1, 0, 1, 0)
@@ -57,7 +57,6 @@ offset_right = 714.0
 offset_bottom = 179.0
 
 [node name="CommandMenu" type="Panel" parent="UI" unique_id=43947841]
-visible = false
 offset_left = 1112.0
 offset_top = 529.0
 offset_right = 1309.0
@@ -65,9 +64,35 @@ offset_bottom = 707.0
 
 [node name="AttackButton" type="Button" parent="UI/CommandMenu" unique_id=1439297523]
 layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
+offset_right = 58.0
+offset_bottom = 31.0
 text = "Attack"
+
+[node name="DefendButton" type="Button" parent="UI/CommandMenu" unique_id=1730715941]
+layout_mode = 0
+offset_top = 27.0
+offset_right = 65.0
+offset_bottom = 58.0
+text = "Defend"
+
+[node name="ItemButton" type="Button" parent="UI/CommandMenu" unique_id=1806333790]
+layout_mode = 0
+offset_top = 59.0
+offset_right = 44.0
+offset_bottom = 90.0
+text = "Item"
+
+[node name="ItemMenu" type="Panel" parent="UI" unique_id=614069440]
+visible = false
+offset_left = 1104.0
+offset_top = 529.0
+offset_right = 1304.0
+offset_bottom = 710.0
+
+[node name="ItemButtons" type="VBoxContainer" parent="UI/ItemMenu" unique_id=2030990832]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
 
 [node name="MessageLabel" type="Label" parent="UI" unique_id=100254056]
 offset_left = 330.0

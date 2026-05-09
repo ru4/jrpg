@@ -16,9 +16,13 @@ func show_line():
 		end()
 
 func _input(event):
-	if event.is_action_pressed("ui_accept") and visible:
+	if event.is_action_pressed("interact") and visible:    # or "ui_accept"
+		get_viewport().set_input_as_handled()              
 		current_line += 1
-		show_line()
+		if current_line >= dialogue_data.lines.size():
+			end()
+		else:
+			show_line()
 
 func end():
 	hide()

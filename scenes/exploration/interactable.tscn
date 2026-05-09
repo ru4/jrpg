@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://cndvhjeurfepo"]
+
+[ext_resource type="Script" uid="uid://b0sr75jhec3tg" path="res://scripts/components/interaction/interactable.gd" id="1_c1cw4"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_c1cw4"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c1cw4"]
+
+[node name="Interactable" type="Node3D" unique_id=1843397268]
+script = ExtResource("1_c1cw4")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=578217885]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_c1cw4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D" unique_id=526858609]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D/StaticBody3D" unique_id=541440587]
+shape = SubResource("BoxShape3D_c1cw4")

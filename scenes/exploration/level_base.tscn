@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://ekxtrry0uba5" path="res://scenes/exploration/level_base.gd" id="1_qlgqc"]
 [ext_resource type="Script" uid="uid://bqwl8ihryettj" path="res://scripts/components/encounter/encounter_trigger.gd" id="2_87kcg"]
-[ext_resource type="Script" uid="uid://dqwuaxlnn0j2w" path="res://scripts/components/dialogue/dialogue_trigger_spawner.gd" id="3_fve81"]
 [ext_resource type="Script" uid="uid://bkqcmh3qkuyy4" path="res://scripts/components/dialogue/dialogue_handler.gd" id="4_ons4g"]
+[ext_resource type="Script" uid="uid://cebcmdyvnbedj" path="res://scripts/components/interaction/interaction_spawner.gd" id="5_pflxv"]
 
 [node name="LevelBase" type="Node2D" unique_id=1072692043]
 script = ExtResource("1_qlgqc")
@@ -39,8 +39,8 @@ offset_bottom = 40.0
 [node name="EncounterTrigger" type="Node" parent="." unique_id=1915298304]
 script = ExtResource("2_87kcg")
 
-[node name="DialogueTriggerSpawner" type="Node" parent="." unique_id=1046110854]
-script = ExtResource("3_fve81")
+[node name="InteractionSpawner" type="Node" parent="." unique_id=1046110854]
+script = ExtResource("5_pflxv")
 
 [node name="DialogueHandler" type="Node" parent="." unique_id=1922739309]
 script = ExtResource("4_ons4g")

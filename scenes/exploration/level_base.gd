@@ -5,7 +5,8 @@ extends Node2D
 @onready var fg_near: TextureRect = $ForegroundNear
 @onready var fg_far: TextureRect = $ForegroundFar
 @onready var encounter_trigger: Node = $EncounterTrigger 
-@onready var dialogue_trigger_spawner: DialogueTriggerSpawner = $DialogueTriggerSpawner
+@onready var interaction_spawner: InteractionSpawner = $InteractionSpawner
+
 
 var depth_cutoff: float
 
@@ -112,12 +113,12 @@ func setup(data: LevelData) -> void:
 		})
 	# (Note: your comment numbering may shift; adjust as needed)
 
-	# 10. Listen to global dialogue events
-	if dialogue_trigger_spawner and data.dialogue_triggers.size() > 0:
-		dialogue_trigger_spawner.setup(data.dialogue_triggers, viewport)
-		
+	# 10. spwan the npcs interactions
+	if interaction_spawner and data.interactions.size() > 0:
+		interaction_spawner.setup(data.interactions, viewport)
 	
-	# 11. Restore player position (e.g., after battle)
+
+	# 12. Restore player position (e.g., after battle)
 	if GameState.player_position != Vector3.ZERO:
 		player.global_transform.origin = GameState.player_position
 		

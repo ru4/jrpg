@@ -14,9 +14,14 @@ extends Resource
 
 @export var depth_cutoff: float = 5.0        # world Z (or Y) where the far layer switches
 
-# Dialogue triggers placed in the level
-@export var dialogue_triggers: Array[Dictionary] = [{ "position": Vector3(2.0, 0.5, 3.0), "size": Vector3(1.5, 1.5, 1.5), "dialogue_id": "greeting" }]   
-# Expected format: { "position": Vector3, "size": Vector3, "dialogue_id": "greeting" }
+@export var interactions: Array[Dictionary] = [
+	{ "position": Vector3(1,0,2), "type": "npc", "id": "shopkeeper_1", "dialogue_id": "elder", "one_shot": false, "has_routine": true },
+	{ "position": Vector3(-3,0,4), "type": "chest", "id": "forest_chest_01", "dialogue_id": "chest_found", "one_shot": true },
+	{ "position": Vector3(0,1,-2), "type": "painting", "id": "museum_painting_3", "dialogue_id": "painting_examined", "one_shot": false },
+]
+
+# Each: { "position": Vector3, "type": "dialogue"/"chest"/..., "dialogue_id": "greeting", "one_shot": true }
+
 
 # Encounter settings
 @export var encounters_enabled: bool = true

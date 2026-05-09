@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvsftd4slb4fl"
-path.s3tc="res://.godot/imported/sam_texture_pbr_20250901.png-aa9962dfd259c0474927378e4c07ce37.s3tc.ctex"
+path.s3tc="res://.godot/imported/sam_texture_pbr_20250901.png-5c6374f0e20a04be54489d63642da9cb.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -14,8 +14,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/characters/models/Sam/sam_texture_pbr_20250901.png"
-dest_files=["res://.godot/imported/sam_texture_pbr_20250901.png-aa9962dfd259c0474927378e4c07ce37.s3tc.ctex"]
+source_file="res://assets/characters/models/sam/sam_texture_pbr_20250901.png"
+dest_files=["res://.godot/imported/sam_texture_pbr_20250901.png-5c6374f0e20a04be54489d63642da9cb.s3tc.ctex"]
 
 [params]
 

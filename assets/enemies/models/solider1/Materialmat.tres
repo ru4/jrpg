@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://digm2slidkvd2"]
+
+[ext_resource type="Texture2D" uid="uid://dnoeuajgtkpt4" path="res://assets/enemies/models/solider1/solider1_texture_pbr_20250901.png" id="1_xms6x"]
+
+[resource]
+resource_name = "Materialmat"
+cull_mode = 2
+shading_mode = 0
+albedo_texture = ExtResource("1_xms6x")

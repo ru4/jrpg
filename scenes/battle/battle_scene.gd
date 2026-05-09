@@ -4,6 +4,9 @@ extends Node3D
 var encounter_data: Dictionary = {}
 var pending_data: Dictionary = {}
 
+var combatant_models: Dictionary = {}       # id -> Node3D (root of the instantiated model)
+var combatant_anim_players: Dictionary = {} # id -> AnimationPlayer
+
 @onready var player_spawn: Node3D = $BattleField/PlayerSpawnPoints
 @onready var enemy_spawn_root: Node3D = $BattleField/EnemySpawnPoints
 
@@ -26,6 +29,13 @@ var pending_data: Dictionary = {}
 @onready var message_label: Label = $UI/MessageLabel
 @onready var end_battle_button: Button = $UI/EndBattleButton
 
+
+@onready var defend_button: Button = $UI/CommandMenu/DefendButton
+@onready var item_button: Button = $UI/CommandMenu/ItemButton
+@onready var item_menu: Panel = $UI/ItemMenu
+@onready var item_buttons_container: VBoxContainer = $UI/ItemMenu/ItemButtons
+
+
 # Cache snapshots for fast lookups
 var party_snapshots: Dictionary = {}   # id -> snapshot
 var enemy_snapshots: Dictionary = {}   # id -> snapshot
@@ -45,9 +55,7 @@ func _ready():
 	encounter_data = pending_data
 	pending_data = {}
 
-	spawn_party()
-	spawn_enemy_placeholders()
-
+	
 	command_menu.visible = false
 	target_menu.visible = false
 	victory_panel.visible = false
@@ -55,8 +63,14 @@ func _ready():
 
 	end_battle_button.pressed.connect(_on_end_battle)
 	attack_button.pressed.connect(_on_attack_pressed)
+	defend_button.pressed.connect(_on_defend_pressed)
+	item_button.pressed.connect(_on_item_pressed)
+	
+	
 	continue_button.pressed.connect(_on_continue_pressed)
 	retry_button.pressed.connect(_on_retry_pressed)
+
+
 
 	EventBus.damage_dealt.connect(_on_damage_dealt)
 	EventBus.combatant_defeated.connect(_on_combatant_defeated)
@@ -68,38 +82,47 @@ func _ready():
 	EventBus.battle_defeat.connect(_on_battle_defeat)
 	
 	EventBus.atb_progress_updated.connect(_on_atb_progress_updated)
+	
 
 # ------------------------------------------------------------
 # Spawn visuals
 # ------------------------------------------------------------
-func spawn_party():
-	var party = GameState.party_members
-	var offset_step = 3.0
-	var start_offset = -(party.size() - 1) * offset_step / 2.0
-	for i in range(party.size()):
-		var hero_id = party[i]
-		var model_scene = preload("res://assets/characters/models/Sam/sam.glb")   # to be customised per hero later
-		var model = model_scene.instantiate()
-		model.position = Vector3(start_offset + i * offset_step, 0, 0)
-		player_spawn.add_child(model)
-		var anim_player = model.get_node_or_null("AnimationPlayer")
-		if anim_player and anim_player.has_animation("idle"):
-			anim_player.play("idle")
-
-func spawn_enemy_placeholders():
-	var enemy_names = encounter_data.get("enemies", [])
+func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -> void:
+	var ids = snapshots.keys()
 	var offset_step = 2.0
-	var start_offset = -(enemy_names.size() - 1) * offset_step / 2.0
-	for i in range(enemy_names.size()):
-		var mesh = MeshInstance3D.new()
-		mesh.mesh = BoxMesh.new()
-		var mat = StandardMaterial3D.new()
-		mat.albedo_color = Color.GREEN if i == 0 else Color.RED
-		mesh.mesh.material = mat
-		mesh.position = Vector3(start_offset + i * offset_step, 0.5, 0)
-		enemy_spawn_root.add_child(mesh)
-		enemy_meshes[enemy_names[i]] = mesh
+	var start_offset = -(ids.size() - 1) * offset_step / 2.0
+	var i = 0
+	for id in ids:
+		var snap = snapshots[id]
+		var model_scene = snap.get("model", null)
+		var model_root: Node3D
 
+		if model_scene:
+			model_root = model_scene.instantiate()
+		else:
+			# Fallback placeholder
+			model_root = Node3D.new()
+			var mesh = MeshInstance3D.new()
+			mesh.mesh = BoxMesh.new()
+			mesh.mesh.material = StandardMaterial3D.new()
+			mesh.mesh.material.albedo_color = Color.GREEN if is_player else Color.RED
+			model_root.add_child(mesh)
+
+		model_root.position = Vector3(start_offset + i * offset_step, 0, 0)
+		parent.add_child(model_root)
+		combatant_models[id] = model_root
+
+		# Find AnimationPlayer
+		var anim = model_root.get_node_or_null("AnimationPlayer")
+		if not anim:
+			anim = model_root.find_child("AnimationPlayer", true, false)
+		if anim:
+			combatant_anim_players[id] = anim
+			if anim.has_animation("idle"):
+				anim.play("idle")
+
+		i += 1
+		
 # ------------------------------------------------------------
 # Generic row builder
 # ------------------------------------------------------------
@@ -156,12 +179,27 @@ func _rebuild_enemy_status(enemies: Dictionary):
 # ------------------------------------------------------------
 # EventBus callbacks
 # ------------------------------------------------------------
+
 func _on_battle_initialized(party: Dictionary, enemies: Dictionary):
 	party_snapshots = party
 	enemy_snapshots = enemies
+
+	# Clear old models
+	for child in player_spawn.get_children():
+		child.queue_free()
+	for child in enemy_spawn_root.get_children():
+		child.queue_free()
+	combatant_models.clear()
+	combatant_anim_players.clear()
+	
+	# Spawn new models
+	_spawn_combatants(party, player_spawn, true)
+	_spawn_combatants(enemies, enemy_spawn_root, false)
+
+	# Rebuild status UI
 	_rebuild_hero_status(party)
 	_rebuild_enemy_status(enemies)
-
+	
 func _on_player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary):
 	active_hero_id = hero_snapshot["id"]
 	party_snapshots[active_hero_id] = hero_snapshot
@@ -198,6 +236,12 @@ func _on_battle_message(text: String):
 		target_menu.visible = false
 
 func _on_damage_dealt(attacker_id: String, target_id: String, amount: int):
+	# Play attack animation on the attacker (if it exists)
+	_play_animation(attacker_id, "attack1")
+	# Play hit reaction on the target
+	_play_animation(target_id, "hit2")
+
+	# Update message
 	var attacker_name = _get_display_name(attacker_id)
 	var target_name = _get_display_name(target_id)
 	if attacker_id in GameState.party_members:
@@ -214,14 +258,30 @@ func _get_display_name(id: String) -> String:
 
 func _on_combatant_defeated(combatant_id: String):
 	message_label.text = _get_display_name(combatant_id) + " was defeated!"
-	if enemy_meshes.has(combatant_id):
-		enemy_meshes[combatant_id].visible = false
-	# Grey out label
+	
+	# Play death animation (prefer "death", fallback "defeat")
+	if combatant_anim_players.has(combatant_id):
+		var anim: AnimationPlayer = combatant_anim_players[combatant_id]
+		var anim_name = "death"
+		if anim.has_animation(anim_name):
+			anim.play(anim_name)
+			# Hide the model after the animation finishes
+			#var length = anim.get_animation(anim_name).length
+			#get_tree().create_timer(length).timeout.connect(
+				#func():
+					#if combatant_id in combatant_models:
+						#combatant_models[combatant_id].visible = false
+			#)
+			
+	
+	
+	# Grey out UI labels, but DO NOT hide the mesh here
 	if hero_labels.has(combatant_id):
 		hero_labels[combatant_id].modulate = Color.RED
 	elif enemy_labels.has(combatant_id):
 		enemy_labels[combatant_id].modulate = Color.RED
-
+	# The mesh will be hidden after its death animation plays (handled below)
+	
 func _on_battle_victory(exp_per_hero: Dictionary, total_gold: int):
 	command_menu.visible = false
 	target_menu.visible = false
@@ -267,6 +327,35 @@ func _on_attack_pressed():
 		)
 		target_buttons.add_child(btn)
 
+func _on_defend_pressed():
+	command_menu.visible = false
+	EventBus.action_selected.emit(active_hero_id, "defend", "")
+	
+
+func _on_item_pressed():
+	command_menu.visible = false
+	item_menu.visible = true
+
+	# Clear old item buttons
+	for child in item_buttons_container.get_children():
+		child.queue_free()
+
+	# Show available items
+	for item_id in GameState.inventory:
+		var item_data = GameState.item_database[item_id]
+		var btn = Button.new()
+		btn.text = item_data.item_name + " x" + str(GameState.inventory[item_id])
+		btn.pressed.connect(func():
+			_on_item_selected(item_id)
+		)
+		item_buttons_container.add_child(btn)
+		
+func _on_item_selected(item_id: String):
+	item_menu.visible = false
+	# Auto‑target the active hero (in the future, add a target selector)
+	EventBus.action_selected.emit(active_hero_id, "item", item_id)
+	
+		
 func _on_target_selected(target_id: String):
 	target_menu.visible = false
 	EventBus.action_selected.emit(active_hero_id, "attack", target_id)
@@ -275,7 +364,14 @@ func _on_atb_progress_updated(combatant_id: String, progress: float):
 	if hero_atb_bars.has(combatant_id):
 		hero_atb_bars[combatant_id].value = progress
 		
-		
+
+func _on_combatant_animation_trigger(combatant_id: String, animation_name: String):
+	if combatant_anim_players.has(combatant_id):
+		var anim = combatant_anim_players[combatant_id]
+		if anim.has_animation(animation_name):
+			anim.play(animation_name)
+			
+				
 func _on_continue_pressed():
 	victory_panel.visible = false
 	EventBus.battle_ended.emit("victory")
@@ -287,3 +383,21 @@ func _on_retry_pressed():
 func _on_end_battle():
 	end_battle_button.disabled = true
 	EventBus.battle_ended.emit("victory")
+
+
+func _play_animation(combatant_id: String, anim_name: String) -> void:
+	if not combatant_anim_players.has(combatant_id):
+		return
+	var anim: AnimationPlayer = combatant_anim_players[combatant_id]
+	if anim.has_animation(anim_name):
+		anim.play(anim_name)
+		
+
+func _input(event):
+	if event.is_action_pressed("ui_cancel"):
+		# If any sub‑menu is open, return to the command menu
+		if target_menu.visible or item_menu.visible:
+			target_menu.visible = false
+			item_menu.visible = false
+			command_menu.visible = true
+			

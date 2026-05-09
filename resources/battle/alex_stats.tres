@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://w0e5h10skw6t"]
 
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/battle/combatant_stats.gd" id="1_61upi"]
+[ext_resource type="PackedScene" uid="uid://camsxvv1ubhlk" path="res://assets/characters/models/Sam/sam.glb" id="1_c0yo0"]
 
 [resource]
 script = ExtResource("1_61upi")
@@ -8,4 +9,5 @@ name = "Alex"
 current_hp = 100
 speed = 1
 exp_to_next = 5
+model = ExtResource("1_c0yo0")
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

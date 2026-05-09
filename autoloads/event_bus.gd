@@ -1,7 +1,12 @@
 extends Node
 
-# Original core signals
+# dialoge trigger
 signal dialogue_triggered(dialogue_id: String)
+
+# dialoge start/end
+signal dialogue_started()
+signal dialogue_ended()
+
 signal battle_started(encounter_data: Dictionary)
 signal battle_ended(result: String)
 

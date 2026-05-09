@@ -11,3 +11,4 @@ extends Resource
 @export var exp_yield: int = 10      # EXP given when defeated
 @export var gold_yield: int = 5       # Gold given when defeated
 @export var exp_to_next: int = 50     # EXP needed for next level (heroes only)
+@export var model: PackedScene   # the .glb/.tscn for this combatant

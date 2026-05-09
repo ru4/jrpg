@@ -26,7 +26,8 @@ func _snapshot(id: String) -> Dictionary:
 		"current_hp": st.current_hp,
 		"max_hp": st.max_hp,
 		"is_player": c["is_player"],
-		"is_alive": c["is_alive"]
+		"is_alive": c["is_alive"],
+		 "model": st.model  
 	}
 
 func _snapshot_dict(ids: Array) -> Dictionary:
@@ -143,12 +144,17 @@ func _execute_action(user_id: String, action: String, target_id: String):
 			_action_attack(user_id, target_id)
 		"defend":
 			_action_defend(user_id)
+		"item":
+			_action_item(user_id, target_id)
 		# "magic", "item", etc. — add more here later
 		_:
 			push_warning("Unknown action: " + action)
 
 
 func _start_turn(combatant_id: String):
+	# Clear defending flag from previous round (if any)
+	combatants[combatant_id].erase("defending")
+	
 	active_combatant_id = combatant_id
 	atb_timers[combatant_id] = 0.0
 	if combatants[combatant_id]["is_player"]:
@@ -165,7 +171,6 @@ func _end_current_turn():
 	await get_tree().create_timer(1.0).timeout
 	# Clean up defending flag and release the active combatant
 	if active_combatant_id != "":
-		combatants[active_combatant_id].erase("defending")
 		active_combatant_id = ""
 		
 		
@@ -174,6 +179,10 @@ func _end_current_turn():
 # Combat resolution
 # ------------------------------------------------------------
 func _apply_damage(attacker_id: String, defender_id: String, damage: int):
+	# Halve damage if defending
+	if combatants[defender_id].get("defending", false):
+		damage = max(1, damage / 2)
+
 	var def = combatants[defender_id]["stats"]
 	def.current_hp -= damage
 
@@ -182,7 +191,8 @@ func _apply_damage(attacker_id: String, defender_id: String, damage: int):
 
 	# Emit updated snapshot for the defender
 	EventBus.combatant_snapshot_updated.emit(_snapshot(defender_id))
-
+	
+	
 	# Check for death
 	if def.current_hp <= 0:
 		def.current_hp = 0
@@ -196,12 +206,28 @@ func _action_attack(attacker_id: String, defender_id: String):
 	var atk = combatants[attacker_id]["stats"]
 	var def = combatants[defender_id]["stats"]
 	var damage = max(1, atk.attack - def.defense / 2)
+
 	_apply_damage(attacker_id, defender_id, damage)	
 
 func _action_defend(user_id: String):
 	combatants[user_id]["defending"] = true
 	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
-		
+
+func _action_item(user_id: String, item_id: String):
+	# The "target" for healing is the active hero (we're using the same user_id for now)
+	var item_data = GameState.use_item(item_id)
+	if not item_data:
+		return
+
+	match item_data.effect_type:
+		"heal_hp":
+			var stats = combatants[user_id]["stats"]
+			var heal_amount = item_data.effect_value
+			stats.current_hp = min(stats.current_hp + heal_amount, stats.max_hp)
+			EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
+			EventBus.battle_message.emit(user_id.capitalize() + " used " + item_data.item_name + "!")
+			
+					
 func _check_end_battle():
 	var players_alive = false
 	var enemies_alive = false

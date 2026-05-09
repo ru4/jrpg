@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3 uid="uid://b655s58r7dip6"]
+
+[ext_resource type="Script" uid="uid://dsnkxqxmhxe37" path="res://resources/dialogue/dialogue_data.gd" id="1_stbgu"]
+
+[resource]
+script = ExtResource("1_stbgu")
+lines = Array[String](["\"chest found!\""])
+metadata/_custom_type_script = "uid://dsnkxqxmhxe37"

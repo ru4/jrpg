@@ -10,8 +10,10 @@ func start_dialogue(dialogue_resource: Resource):
 	current_box = dialogue_box_scene.instantiate()
 	add_child(current_box)
 	current_box.start(dialogue_resource)
-
+	EventBus.dialogue_started.emit()
+	
 func end_dialogue():
 	if current_box:
 		current_box.queue_free()
 		current_box = null
+	EventBus.dialogue_ended.emit()
