@@ -262,7 +262,7 @@ func _on_target_selected(target_id: String, action_data: Dictionary):
 # ------------------------------------------------------------
 # Battle event handler (replaces old _on_battle_message)
 # ------------------------------------------------------------
-func _on_battle_event(text: String, meta: Dictionary):
+func _on_battle_event(meta: Dictionary):
 	if animation_sequence_running:
 		return
 
@@ -270,20 +270,32 @@ func _on_battle_event(text: String, meta: Dictionary):
 
 	match msg_type:
 		"action":
+			var text = _build_action_text(meta)
 			_start_action_sequence(text, meta)
+
 		"turn":
-			message_label.text = text
+			var hero_id = meta.get("hero_id", "")
+			if hero_id != "":
+				message_label.text = _get_display_name(hero_id) + "'s turn!"
+			else:
+				message_label.text = "Choose action"
 			command_menu.visible = true
 			target_menu.visible = false
 			skill_menu.visible = false
 			item_menu.visible = false
-		_:
-			message_label.text = text
-			command_menu.visible = false
-			target_menu.visible = false
-			skill_menu.visible = false
-			item_menu.visible = false
 
+		"intro":
+			var ids = meta["enemy_ids"]
+			var names = []
+			for id in ids:
+				names.append(_get_display_name(id))
+			message_label.text = _build_intro_message(names)
+			command_menu.visible = false
+
+		_:   # notification etc.
+			message_label.text = meta.get("text", "")
+			command_menu.visible = false
+			
 # ------------------------------------------------------------
 # Animation sequencing
 # ------------------------------------------------------------
@@ -573,6 +585,36 @@ func _on_item_selected(item_id: String):
 # ------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------
+func _build_intro_message(names: Array) -> String:
+	var count = names.size()
+	if count == 1:
+		return "A " + names[0] + " appears!"
+	elif count == 2:
+		return names[0] + " and " + names[1] + " appear!"
+	else:
+		return "Wild " + ", ".join(names.slice(0, -1)) + " and " + names[-1] + " appear!"
+
+func _build_action_text(meta: Dictionary) -> String:
+	var attacker_name = _get_display_name(meta["attacker_id"])
+	var target_ids = meta.get("target_ids", [])
+	var target_names = []
+	for tid in target_ids:
+		target_names.append(_get_display_name(tid))
+	var targets_text = ", ".join(target_names)
+
+	match meta["action_type"]:
+		"attack":
+			return attacker_name + " attacks " + targets_text + "!"
+		"defend":
+			return attacker_name + " defends!"
+		"skill":
+			var label = meta.get("label", "a skill")
+			return attacker_name + " uses " + label + " on " + targets_text + "!"
+		"item":
+			var label = meta.get("label", "an item")
+			return attacker_name + " uses " + label + " on " + targets_text + "!"
+	return ""
+		
 func _get_display_name(id: String) -> String:
 	if party_snapshots.has(id):
 		return party_snapshots[id]["name"]

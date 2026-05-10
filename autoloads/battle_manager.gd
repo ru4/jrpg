@@ -95,7 +95,7 @@ func _on_battle_started(encounter_data: Dictionary):
 
 	await SceneDirector.load_battle(encounter_data)
 	_emit_battle_initialized()
-	EventBus.battle_event.emit(_intro_message(encounter_data["enemies"]), { "type": "notification" })
+	EventBus.battle_event.emit({ "type": "intro", "enemy_ids": enemies })
 	battle_active = true
 
 # ------------------------------------------------------------
@@ -149,7 +149,7 @@ func _start_turn(combatant_id: String):
 			_enemy_turn(combatant_id)
 
 func _player_turn(hero_id: String):
-	EventBus.battle_event.emit(_snapshot(hero_id)["name"] + "'s turn!", { "type": "turn" })
+	EventBus.battle_event.emit({ "type": "turn", "hero_id": hero_id })
 	EventBus.player_turn_ready.emit(
 		_snapshot(hero_id),
 		_get_alive_snapshots(enemies),
@@ -258,32 +258,11 @@ func _emit_battle_event(user_id: String, action_type: String, target_ids: Array,
 	var meta = {
 		"type": "action",
 		"attacker_id": user_id,
-		"action_type": action_type,
 		"target_ids": target_ids,
-		"label": action_label          # generic label (skill name, item name, etc.)
-	}
-
-	var attacker_name = _snapshot(user_id)["name"]
-	var target_names = []
-	for tid in target_ids:
-		target_names.append(_snapshot(tid)["name"])
-	var target_text = ", ".join(target_names)
-
-	var text = ""
-	match action_type:
-		"attack":
-			text = attacker_name + " attacks " + target_text + "!"
-		"defend":
-			text = attacker_name + " defends!"
-		"skill":
-			var label = action_label if action_label != "" else "a skill"
-			text = attacker_name + " uses " + label + " on " + target_text + "!"
-		"item":
-			var label = action_label if action_label != "" else "an item"
-			text = attacker_name + " uses " + label + " on " + target_text + "!"
-
-	EventBus.battle_event.emit(text, meta)
-	
+		"action_type": action_type,
+		"label": action_label
+		}
+	EventBus.battle_event.emit(meta)
 
 # ------------------------------------------------------------
 # Actions
@@ -309,7 +288,6 @@ func _action_item(user_id: String, item_id: String, target_ids: Array):
 
 	# Notification
 	EventBus.battle_event.emit(
-		_snapshot(user_id)["name"] + " used " + item_data.item_name + "!",
 		{ "type": "notification" }
 	)
 	
@@ -465,13 +443,6 @@ func _emit_battle_initialized():
 		if combatants[id]["is_player"]: party_ids.append(id)
 	EventBus.battle_initialized.emit(_snapshot_dict(party_ids), _snapshot_dict(enemies))
 
-func _intro_message(names: Array) -> String:
-	var count = names.size()
-	var display_names = []
-	for n in names: display_names.append(_snapshot(n)["name"])
-	if count == 1: return "A " + display_names[0] + " appears!"
-	elif count == 2: return display_names[0] + " and " + display_names[1] + " appear!"
-	else: return "Wild " + ", ".join(display_names.slice(0, -1)) + " and " + display_names[-1] + " appear!"
 
 func _on_battle_ended(result: String):
 	battle_active = false

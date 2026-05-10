@@ -26,8 +26,8 @@ signal combatant_defeated(combatant_id: String)
 signal battle_victory(exp_per_hero: Dictionary, total_gold: int)
 signal battle_defeat()
 
-# Unified event – carries text, UI state, animation triggers
-signal battle_event(text: String, meta: Dictionary)
+# Unified event –  UI state, animation triggers
+signal battle_event(meta: Dictionary)
 # meta.type: "turn", "action", "notification", etc.
 
 # Animation sequencing
