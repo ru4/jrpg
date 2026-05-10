@@ -426,16 +426,19 @@ func _calculate_and_distribute_exp() -> Dictionary:
 		if combatants[id]["is_player"] and combatants[id]["is_alive"]:
 			alive_heroes.append(id)
 	if alive_heroes.size() == 0: return {}
+
 	var exp_each = total_exp / alive_heroes.size()
 	var result = {}
 	for hero_id in alive_heroes:
-		var leveled = GameState.add_exp(hero_id, exp_each)
+		var outcome = GameState.add_exp(hero_id, exp_each)
 		result[hero_id] = {
 			"earned": exp_each,
-			"leveled_up": leveled,
-			"new_level": GameState.hero_level[hero_id]
+			"leveled_up": outcome["leveled_up"],
+			"new_level": outcome["new_level"],
+			"stat_changes": outcome["stat_changes"]
 		}
 	return result
+	
 
 func _emit_battle_initialized():
 	var party_ids = []

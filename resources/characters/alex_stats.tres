@@ -1,13 +1,28 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://w0e5h10skw6t"]
 
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_61upi"]
-[ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/Sam/sam.glb" id="1_c0yo0"]
+[ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/sam/sam.glb" id="1_c0yo0"]
+[ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="3_jdcr6"]
 
 [resource]
 script = ExtResource("1_61upi")
 name = "Alex"
-current_hp = 100
-speed = 1
-exp_to_next = 5
+max_hp = 50
+current_hp = 50
+speed = 4
+attack = 8
+current_mp = null
+magic_attack = 0
+magic_defense = 3
+current_stamina = null
+current_ammo = null
+exp_yield = 0
+gold_yield = 0
+exp_to_next = 33
 model = ExtResource("1_c0yo0")
+growth_hp = 9
+growth_attack = 5
+growth_defense = 3
+growth_speed = 1
+growth_magic_defense = 2
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

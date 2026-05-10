@@ -2,11 +2,18 @@
 
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_88x8a"]
 [ext_resource type="PackedScene" uid="uid://ci4iotp8ni1b1" path="res://assets/enemies/models/solider1/solider1.glb" id="1_w3ams"]
+[ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="3_cwhig"]
 
 [resource]
 script = ExtResource("1_88x8a")
 name = "Fox"
-max_hp = 10
-current_hp = 10
+max_hp = 7
+current_hp = 7
+current_mp = null
+current_stamina = null
+current_ammo = null
+exp_yield = 5
+gold_yield = 3
+exp_to_next = 0
 model = ExtResource("1_w3ams")
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_p3w6q"]
 script = ExtResource("1_1ol63")
 effect_type = "damage"
-value = 25
+value = 10
 stat_scale = true
 metadata/_custom_type_script = "uid://dftpy8lb1l3wt"
 
@@ -16,6 +16,5 @@ skill_id = "firebolt"
 skill_name = "Firebolt"
 description = "A basic fire spell."
 effects = Array[ExtResource("1_1ol63")]([SubResource("Resource_p3w6q")])
-resource_cost = 5
-target_type = "all_enemies"
+resource_cost = 3
 metadata/_custom_type_script = "uid://v8xy4768dbkx"

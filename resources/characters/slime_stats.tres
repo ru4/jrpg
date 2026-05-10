@@ -8,14 +8,19 @@
 [resource]
 script = ExtResource("2_3obhg")
 name = "Slime"
-current_hp = 100
-speed = 15
-attack = 10
+max_hp = 10
+current_hp = 10
+speed = 4
+attack = 5
 defense = 5
-max_mp = 100
-current_mp = 100
+max_mp = 10
+current_mp = 10
+magic_attack = 5
+magic_defense = 5
 current_stamina = null
 current_ammo = null
+exp_yield = 7
+exp_to_next = 0
 skills = Array[ExtResource("3_j8d0h")]([ExtResource("4_3obhg")])
 model = ExtResource("1_nvhty")
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

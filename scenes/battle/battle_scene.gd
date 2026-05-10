@@ -457,8 +457,18 @@ func _show_victory(exp_per_hero: Dictionary, total_gold: int):
 		var text = hero_name + " +" + str(data["earned"]) + " EXP"
 		if data["leveled_up"]:
 			text += " → Level " + str(data["new_level"]) + "!"
+			var stat_changes = data.get("stat_changes", {})
+			if stat_changes.size() > 0:
+				var stat_texts = []
+				for stat_name in stat_changes:
+					var delta = stat_changes[stat_name]
+					# Convert internal key to display abbreviation
+					var abbr = stat_name.replace("_", " ").capitalize()
+					stat_texts.append(abbr + " +" + str(delta))
+				text += " (" + ", ".join(stat_texts) + ")"
 		label.text = text
 		hero_results_container.add_child(label)
+		
 
 func _show_defeat():
 	command_menu.visible = false

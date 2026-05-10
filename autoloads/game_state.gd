@@ -67,19 +67,60 @@ func save_position(pos: Vector3):
 	player_position = pos
 	
 
+func _apply_level_up(hero_id: String) -> Dictionary:
+	var stats = hero_stats[hero_id]
+	var changes = {}
+	changes["max_hp"] = stats.growth_hp
+	stats.max_hp += stats.growth_hp
+	stats.current_hp = stats.max_hp
+	changes["max_mp"] = stats.growth_mp
+	stats.max_mp += stats.growth_mp
+	stats.current_mp = stats.max_mp
+	changes["attack"] = stats.growth_attack
+	stats.attack += stats.growth_attack
+	changes["defense"] = stats.growth_defense
+	stats.defense += stats.growth_defense
+	changes["speed"] = stats.growth_speed
+	stats.speed += stats.growth_speed
+	changes["magic_attack"] = stats.growth_magic_attack
+	stats.magic_attack += stats.growth_magic_attack
+	changes["magic_defense"] = stats.growth_magic_defense
+	stats.magic_defense += stats.growth_magic_defense
+	# Remove any zero changes to keep output clean
+	for key in changes.keys():
+		if changes[key] == 0:
+			changes.erase(key)
+	return changes
+
+
 # Add EXP to a specific hero – returns true if they leveled up
-func add_exp(hero_id: String, amount: int) -> bool:
+func add_exp(hero_id: String, amount: int) -> Dictionary:
 	if not hero_exp.has(hero_id):
-		return false
+		return { "leveled_up": false, "new_level": 0, "stat_changes": {} }
 	hero_exp[hero_id] += amount
 	var leveled = false
+	var total_changes = {}
 	while hero_exp[hero_id] >= hero_next_level[hero_id]:
 		hero_exp[hero_id] -= hero_next_level[hero_id]
 		hero_level[hero_id] += 1
 		hero_next_level[hero_id] = int(hero_next_level[hero_id] * 1.5)
+		var changes = _apply_level_up(hero_id)
+		# Merge changes (if multiple levels happen at once, sum them)
+		for key in changes:
+			if key in total_changes:
+				total_changes[key] += changes[key]
+			else:
+				total_changes[key] = changes[key]
 		leveled = true
-	return leveled
+	return {
+		"leveled_up": leveled,
+		"new_level": hero_level[hero_id],
+		"stat_changes": total_changes
+	}
 
+
+	
+	
 func get_all_hero_ids() -> Array:
 	return party_members  # or filter by alive if needed
 	

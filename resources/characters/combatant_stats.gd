@@ -39,3 +39,17 @@ extends Resource
 
 # ---------- Visual ----------
 @export var model: PackedScene       # 3D model (.glb/.tscn)
+
+
+
+# Growth per level
+@export var growth_hp: int = 0
+@export var growth_mp: int = 0
+@export var growth_attack: int = 0
+@export var growth_defense: int = 0
+@export var growth_speed: int = 0
+@export var growth_magic_attack: int = 0
+@export var growth_magic_defense: int = 0
+# Optional – for heroes with stamina/ammo, we will add growth for those later
+@export var growth_stamina: int = 0
+@export var growth_ammo: int = 0

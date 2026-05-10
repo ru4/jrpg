@@ -7,10 +7,23 @@
 [resource]
 script = ExtResource("1_61upi")
 name = "Sam"
-current_hp = 100
-speed = 2
-current_mp = null
+max_hp = 45
+current_hp = 45
+speed = 8
+attack = 7
+defense = 3
+max_mp = 10
+current_mp = 10
+magic_attack = 3
+magic_defense = 3
 current_stamina = null
 current_ammo = null
+exp_yield = 0
+gold_yield = 0
+exp_to_next = 44
 model = ExtResource("1_qofdd")
+growth_hp = 8
+growth_attack = 4
+growth_defense = 3
+growth_speed = 2
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"
