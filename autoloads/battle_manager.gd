@@ -145,7 +145,6 @@ func _enemy_turn(enemy_id: String):
 			alive_heroes.append(id)
 	if alive_heroes.size() == 0:
 		return
-	var target = alive_heroes[randi() % alive_heroes.size()]
 
 	# Decide whether to use a skill (30% chance if any affordable skill)
 	var skills_info = _get_skills_with_affordability(enemy_id)
@@ -155,45 +154,77 @@ func _enemy_turn(enemy_id: String):
 			affordable_skills.append(info["skill"])
 
 	var should_use_skill = affordable_skills.size() > 0 and randf() < 0.3
+
+	var action_data = {}
+
 	if should_use_skill:
 		var skill = affordable_skills[randi() % affordable_skills.size()]
-		var dmg_target = target
-		if skill.target_type == "single_ally":  # enemy heal? treat as self
-			dmg_target = enemy_id
-		_emit_battle_event(enemy_id, "skill", dmg_target, skill.skill_name)
-		_action_skill(enemy_id, skill.skill_id, dmg_target)
-	else:
-		_emit_battle_event(enemy_id, "attack", target)
-		_action_attack(enemy_id, target)
+		# Determine target(s) based on skill target_type
+		var targets = []
+		match skill.target_type:
+			"self":
+				targets = [enemy_id]
+			"single_enemy", "single_ally":
+				# For simplicity, enemy always targets a random hero
+				targets = [alive_heroes[randi() % alive_heroes.size()]]
+			"all_enemies":   # enemy targeting "all enemies" would hit all heroes
+				targets = alive_heroes.duplicate()
+			"all_allies":
+				# All allies (other enemies) – for a heal/support skill
+				for id in enemies:
+					if id != enemy_id and combatants[id]["is_alive"]:
+						targets.append(id)
+			_:
+				targets = [alive_heroes[randi() % alive_heroes.size()]]
 
+		action_data = {
+			"type": "skill",
+			"skill_id": skill.skill_id,
+			"target_ids": targets
+		}
+		_emit_battle_event(enemy_id, "skill", targets, skill.skill_name)
+	else:
+		var target = alive_heroes[randi() % alive_heroes.size()]
+		action_data = {
+			"type": "attack",
+			"target_ids": [target]
+		}
+		_emit_battle_event(enemy_id, "attack", [target])
+
+	_execute_action(enemy_id, action_data)
+	
 
 func _on_action_selected(combatant_id: String, action_data: Dictionary):
 	if combatant_id != active_combatant_id:
 		return
+
 	var type = action_data["type"]
-	# Emit action message (with meta) before executing effect
+	var target_ids = action_data.get("target_ids", [])
+
+	# Emit battle event (with meta) before executing effect
 	match type:
 		"attack":
-			_emit_battle_event(combatant_id, "attack", action_data["target_id"])
+			_emit_battle_event(combatant_id, "attack", target_ids)
 		"defend":
-			_emit_battle_event(combatant_id, "defend", "")
+			_emit_battle_event(combatant_id, "defend", [])
 		"item":
-			_emit_battle_event(combatant_id, "item", action_data.get("target_id", combatant_id))
+			_emit_battle_event(combatant_id, "item", target_ids)
 		"skill":
-			_emit_battle_event(combatant_id, "skill", action_data["target_id"], action_data["skill_id"])
+			_emit_battle_event(combatant_id, "skill", target_ids, action_data.get("skill_id", ""))
 
 	_execute_action(combatant_id, action_data)
+	
 
 func _execute_action(user_id: String, action: Dictionary):
 	match action["type"]:
 		"attack":
-			_action_attack(user_id, action["target_id"])
+			_action_attack(user_id, action["target_ids"][0])   # attack still single target (first)
 		"defend":
 			_action_defend(user_id)
 		"item":
-			_action_item(user_id, action["item_id"], action.get("target_id", user_id))
+			_action_item(user_id, action["item_id"], action["target_ids"])
 		"skill":
-			_action_skill(user_id, action["skill_id"], action["target_id"])
+			_action_skill(user_id, action["skill_id"], action["target_ids"])
 		_:
 			push_warning("Unknown action: " + action["type"])
 
@@ -203,27 +234,38 @@ func _end_current_turn():
 		active_combatant_id = ""
 
 # ------------------------------------------------------------
-# Action messages (helper)
+# Action event (helper)
 # ------------------------------------------------------------
-func _emit_battle_event(user_id: String, action_type: String, target_id: String, skill_name: String = ""):
+func _emit_battle_event(user_id: String, action_type: String, target_ids: Array, skill_name: String = ""):
 	var meta = {
 		"type": "action",
 		"attacker_id": user_id,
-		"target_id": target_id,
-		"action_type": action_type
+		"action_type": action_type,
+		"target_ids" : target_ids
 	}
 	if skill_name != "":
 		meta["skill_name"] = skill_name
 
 	var attacker_name = _snapshot(user_id)["name"]
-	var target_name = _snapshot(target_id)["name"] if target_id != "" else ""
+	var target_names = []
+	for tid in target_ids:
+		target_names.append(_snapshot(tid)["name"])
+
 	var text = ""
 	match action_type:
-		"attack":  text = attacker_name + " attacks " + target_name + "!"
-		"defend":  text = attacker_name + " defends!"
-		"skill":   text = attacker_name + " uses " + skill_name + " on " + target_name + "!"
-		"item":    text = attacker_name + " uses an item!"
+		"attack":
+			text = attacker_name + " attacks " + ", ".join(target_names) + "!"
+		"defend":
+			text = attacker_name + " defends!"
+		"skill":
+			text = attacker_name + " uses " + skill_name + " on " + ", ".join(target_names) + "!"
+		"item":
+			text = attacker_name + " uses an item!"
+
+	if target_ids.size() > 0:
+		meta["target_id"] = target_ids[0]   # for backward compat in animation (often used for single target hit)
 	EventBus.battle_event.emit(text, meta)
+	
 
 # ------------------------------------------------------------
 # Actions
@@ -238,21 +280,24 @@ func _action_defend(user_id: String):
 	combatants[user_id]["defending"] = true
 	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
 
-func _action_item(user_id: String, item_id: String, target_id: String):
+func _action_item(user_id: String, item_id: String, target_ids: Array):
 	var item_data = GameState.use_item(item_id)
 	if not item_data:
 		return
-	match item_data.effect_type:
-		"heal_hp":
-			var stats = combatants[target_id]["stats"]
-			stats.current_hp = min(stats.current_hp + item_data.effect_value, stats.max_hp)
-			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
-			EventBus.battle_event.emit(
-				_snapshot(user_id)["name"] + " used " + item_data.item_name + " on " + _snapshot(target_id)["name"] + "!",
-				{ "type": "notification" }
-			)
+	for target_id in target_ids:
+		match item_data.effect_type:
+			"heal_hp":
+				var stats = combatants[target_id]["stats"]
+				stats.current_hp = min(stats.current_hp + item_data.effect_value, stats.max_hp)
+				EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+	# Show message
+	EventBus.battle_event.emit(
+		_snapshot(user_id)["name"] + " used " + item_data.item_name + "!",
+		{ "type": "notification" }
+	)
+	
 
-func _action_skill(user_id: String, skill_id: String, target_id: String):
+func _action_skill(user_id: String, skill_id: String, target_ids: Array):
 	var skill: SkillData = null
 	for s in combatants[user_id]["stats"].skills:
 		if s.skill_id == skill_id:
@@ -261,28 +306,29 @@ func _action_skill(user_id: String, skill_id: String, target_id: String):
 	if not skill:
 		return
 
-	# Deduct resource
+	# Deduct resource (only once)
 	match skill.resource_type:
 		"mp":      combatants[user_id]["mp"] -= skill.resource_cost
 		"stamina": combatants[user_id]["stamina"] -= skill.resource_cost
 		"ammo":    combatants[user_id]["ammo"] -= skill.resource_cost
 	combatants[user_id]["stats"].current_mp = combatants[user_id]["mp"]
 
-	# Apply effect
-	match skill.effect_type:
-		"damage":
-			var atk = combatants[user_id]["stats"]
-			var dmg = skill.effect_value + (atk.magic_attack if atk.magic_attack else atk.attack)
-			_apply_damage(user_id, target_id, dmg)
-		"heal":
-			var atk = combatants[user_id]["stats"]
-			var heal = skill.effect_value + (atk.magic_attack if atk.magic_attack else 0) * 0.5
-			var tgt = combatants[target_id]["stats"]
-			tgt.current_hp = min(tgt.current_hp + heal, tgt.max_hp)
-			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+	# Apply effect to every target
+	for target_id in target_ids:
+		match skill.effect_type:
+			"damage":
+				var atk = combatants[user_id]["stats"]
+				var dmg = skill.effect_value + (atk.magic_attack if atk.magic_attack else atk.attack)
+				_apply_damage(user_id, target_id, dmg)
+			"heal":
+				var atk = combatants[user_id]["stats"]
+				var heal = skill.effect_value + (atk.magic_attack if atk.magic_attack else 0) * 0.5
+				var tgt = combatants[target_id]["stats"]
+				tgt.current_hp = min(tgt.current_hp + heal, tgt.max_hp)
+				EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
 
 	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
-
+	
 func _apply_damage(attacker_id: String, defender_id: String, damage: int):
 	if combatants[defender_id].get("defending", false):
 		damage = max(1, damage / 2)

@@ -66,7 +66,7 @@ var combatant_anim_players: Dictionary = {}    # id -> AnimationPlayer
 var current_skills: Array = []
 
 # Damage pending for animation sequence
-var pending_damage: Dictionary = {}
+var pending_damages: Dictionary = {}   # target_id -> amount (summed)
 var animation_sequence_running: bool = false
 
 # Target menu type constants
@@ -231,9 +231,9 @@ func _open_target_menu(target_type: int, action_data: Dictionary):
 
 func _on_target_selected(target_id: String, action_data: Dictionary):
 	target_menu.visible = false
-	action_data["target_id"] = target_id
+	action_data["target_ids"] = [target_id]      # always an array now
 	EventBus.action_selected.emit(active_hero_id, action_data)
-
+	
 # ------------------------------------------------------------
 # Battle event handler (replaces old _on_battle_message)
 # ------------------------------------------------------------
@@ -277,26 +277,26 @@ func _start_action_sequence(message: String, meta: Dictionary):
 	await _wait_for_animation(attacker_id, attacker_anim)
 
 	# Target hit animation (only for offensive actions)
-	if target_id != "" and action_type in ["attack", "skill"]:
-		_play_animation(target_id, "hit2")
-		await _wait_for_animation(target_id, "hit2")
+	var target_ids = meta.get("target_ids", [])
+	if target_ids.size() > 0 and action_type in ["attack", "skill"]:
+		for tid in target_ids:
+			_play_animation(tid, "hit2")
+		await _wait_for_animation(target_ids[-1], "hit2")
 
 	# Show damage message (if any)
-	if pending_damage.size() > 0:
-		var dmg = pending_damage["amount"]
-		var tgt_name = _get_display_name(target_id)
-		var atk_name = _get_display_name(attacker_id)
-		if attacker_id in GameState.party_members:
-			message_label.text = atk_name + " dealt " + str(dmg) + " damage to " + tgt_name + "!"
-		else:
-			message_label.text = tgt_name + " took " + str(dmg) + " damage from " + atk_name + "!"
-		pending_damage.clear()
+	if pending_damages.size() > 0:
+		var lines = []
+		for tgt_id in pending_damages:
+			var dmg = pending_damages[tgt_id]
+			lines.append(_get_display_name(tgt_id) + " took " + str(dmg) + " damage")
+		message_label.text = " and ".join(lines)
+		pending_damages.clear()
 	
 	# Play death animations for every defeated combatant
 	if pending_defeats.size() > 0:
 		for id in pending_defeats:
 			_play_defeat_animation(id)
-			await _wait_for_animation(id, "death")
+		await _wait_for_animation(pending_defeats[-1], "death")
 		pending_defeats.clear()
 		
 	animation_sequence_running = false
@@ -370,7 +370,7 @@ func _on_combatant_snapshot_updated(snapshot: Dictionary):
 
 func _on_damage_dealt(attacker_id: String, target_id: String, amount: int):
 	# Store for later (shown during animation sequence)
-	pending_damage = { "attacker_id": attacker_id, "target_id": target_id, "amount": amount }
+	pending_damages[target_id] = pending_damages.get(target_id, 0) + amount
 
 func _on_combatant_defeated(combatant_id: String):
 	# If we're mid‑action, store the ID for later
@@ -457,11 +457,35 @@ func _on_skills_pressed():
 func _on_skill_selected(skill: SkillData):
 	skill_menu.visible = false
 	var action_data = { "type": "skill", "skill_id": skill.skill_id }
-	if skill.target_type == "self" or skill.target_type == "single_ally":
-		_open_target_menu(TARGET_ALLY, action_data)
-	else:
-		_open_target_menu(TARGET_ENEMY, action_data)
 
+	match skill.target_type:
+		"self":
+			action_data["target_ids"] = [active_hero_id]
+			EventBus.action_selected.emit(active_hero_id, action_data)
+
+		"all_enemies":
+			var ids = []
+			for enemy_id in enemy_snapshots:
+				if enemy_snapshots[enemy_id]["is_alive"]:
+					ids.append(enemy_id)
+			action_data["target_ids"] = ids
+			EventBus.action_selected.emit(active_hero_id, action_data)
+
+		"all_allies":
+			var ids = []
+			for hero_id in party_snapshots:
+				if party_snapshots[hero_id]["is_alive"]:
+					ids.append(hero_id)
+			action_data["target_ids"] = ids
+			EventBus.action_selected.emit(active_hero_id, action_data)
+
+		_:   # single_enemy, single_ally
+			if skill.target_type == "single_ally":
+				_open_target_menu(TARGET_ALLY, action_data)
+			else:
+				_open_target_menu(TARGET_ENEMY, action_data)
+				
+	
 func _on_item_pressed():
 	command_menu.visible = false
 	item_menu.visible = true
@@ -501,13 +525,7 @@ func _play_defeat_animation(combatant_id: String):
 		var anim_name = "death"
 		if anim.has_animation(anim_name):
 			anim.play(anim_name)
-			# Hide the model after animation finishes
-			var length = anim.get_animation(anim_name).length
-			get_tree().create_timer(length).timeout.connect(
-				func():
-					if combatant_id in combatant_models:
-						combatant_models[combatant_id].visible = false
-			)
+			
 			
 	# Grey out UI labels
 	if hero_labels.has(combatant_id):
