@@ -3,17 +3,19 @@
 [ext_resource type="PackedScene" uid="uid://ci4iotp8ni1b1" path="res://assets/enemies/models/solider1/solider1.glb" id="1_nvhty"]
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="2_3obhg"]
 [ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="3_j8d0h"]
+[ext_resource type="Resource" uid="uid://dkjok0l7hwqw5" path="res://resources/skills/firebolt.tres" id="4_3obhg"]
 
 [resource]
 script = ExtResource("2_3obhg")
 name = "Slime"
-max_hp = 10
-current_hp = 10
+current_hp = 100
 speed = 15
 attack = 10
 defense = 5
-current_mp = null
+max_mp = 100
+current_mp = 100
 current_stamina = null
 current_ammo = null
+skills = Array[ExtResource("3_j8d0h")]([ExtResource("4_3obhg")])
 model = ExtResource("1_nvhty")
 metadata/_custom_type_script = "uid://bw0i3u6gbb0kx"

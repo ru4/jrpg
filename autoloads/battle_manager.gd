@@ -28,7 +28,16 @@ func _snapshot(id: String) -> Dictionary:
 		"max_hp": st.max_hp,
 		"is_player": c["is_player"],
 		"is_alive": c["is_alive"],
-		"model": st.model
+		"model": st.model,
+		
+		# Resource values (all four fields, but only the relevant ones will be shown)
+		"current_mp": c.get("mp", 0),
+		"max_mp": st.max_mp,
+		"current_stamina": c.get("stamina", 0),
+		"max_stamina": st.max_stamina,
+		"current_ammo": c.get("ammo", 0),
+		"max_ammo": st.max_ammo
+		
 	}
 
 func _snapshot_dict(ids: Array) -> Dictionary:
@@ -72,7 +81,7 @@ func _on_battle_started(encounter_data: Dictionary):
 			enemy_counts[enemy_name] = 1
 
 		var stats_path = "res://resources/characters/" + enemy_name + "_stats.tres"
-		var enemy_stats: CombatantStats = load(stats_path)
+		var enemy_stats: CombatantStats = load(stats_path).duplicate(true)
 		combatants[key] = {
 			"stats": enemy_stats,
 			"is_player": false,
@@ -213,14 +222,14 @@ func _on_action_selected(combatant_id: String, action_data: Dictionary):
 	# Emit battle event (with meta) before executing effect
 	match type:
 		"attack":
-			_emit_battle_event(combatant_id, "attack", target_ids)
+			_emit_battle_event(combatant_id, "attack", action_data["target_ids"])
 		"defend":
 			_emit_battle_event(combatant_id, "defend", [])
 		"item":
-			_emit_battle_event(combatant_id, "item", target_ids)
+			_emit_battle_event(combatant_id, "item", action_data["target_ids"], action_data.get("item_name", ""))
 		"skill":
-			_emit_battle_event(combatant_id, "skill", target_ids, action_data.get("skill_id", ""))
-
+			_emit_battle_event(combatant_id, "skill", action_data["target_ids"], action_data.get("skill_name", ""))
+			
 	_execute_action(combatant_id, action_data)
 	
 
@@ -245,34 +254,34 @@ func _end_current_turn():
 # ------------------------------------------------------------
 # Action event (helper)
 # ------------------------------------------------------------
-func _emit_battle_event(user_id: String, action_type: String, target_ids: Array, skill_name: String = ""):
+func _emit_battle_event(user_id: String, action_type: String, target_ids: Array, action_label: String = ""):
 	var meta = {
 		"type": "action",
 		"attacker_id": user_id,
 		"action_type": action_type,
-		"target_ids" : target_ids
+		"target_ids": target_ids,
+		"label": action_label          # generic label (skill name, item name, etc.)
 	}
-	if skill_name != "":
-		meta["skill_name"] = skill_name
 
 	var attacker_name = _snapshot(user_id)["name"]
 	var target_names = []
 	for tid in target_ids:
 		target_names.append(_snapshot(tid)["name"])
+	var target_text = ", ".join(target_names)
 
 	var text = ""
 	match action_type:
 		"attack":
-			text = attacker_name + " attacks " + ", ".join(target_names) + "!"
+			text = attacker_name + " attacks " + target_text + "!"
 		"defend":
 			text = attacker_name + " defends!"
 		"skill":
-			text = attacker_name + " uses " + skill_name + " on " + ", ".join(target_names) + "!"
+			var label = action_label if action_label != "" else "a skill"
+			text = attacker_name + " uses " + label + " on " + target_text + "!"
 		"item":
-			text = attacker_name + " uses an item!"
+			var label = action_label if action_label != "" else "an item"
+			text = attacker_name + " uses " + label + " on " + target_text + "!"
 
-	if target_ids.size() > 0:
-		meta["target_id"] = target_ids[0]   # for backward compat in animation (often used for single target hit)
 	EventBus.battle_event.emit(text, meta)
 	
 
@@ -293,13 +302,12 @@ func _action_item(user_id: String, item_id: String, target_ids: Array):
 	var item_data = GameState.use_item(item_id)
 	if not item_data:
 		return
+
 	for target_id in target_ids:
-		match item_data.effect_type:
-			"heal_hp":
-				var stats = combatants[target_id]["stats"]
-				stats.current_hp = min(stats.current_hp + item_data.effect_value, stats.max_hp)
-				EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
-	# Show message
+		for effect in item_data.effects:
+			_apply_effect(user_id, target_id, effect)   # user_id is the item user (stat_scale false for most items)
+
+	# Notification
 	EventBus.battle_event.emit(
 		_snapshot(user_id)["name"] + " used " + item_data.item_name + "!",
 		{ "type": "notification" }
@@ -315,30 +323,23 @@ func _action_skill(user_id: String, skill_id: String, target_ids: Array):
 	if not skill:
 		return
 
-	# Deduct resource (only once)
+	# Deduct resource (once)
 	match skill.resource_type:
 		"mp":      combatants[user_id]["mp"] -= skill.resource_cost
 		"stamina": combatants[user_id]["stamina"] -= skill.resource_cost
 		"ammo":    combatants[user_id]["ammo"] -= skill.resource_cost
 	combatants[user_id]["stats"].current_mp = combatants[user_id]["mp"]
 
-	# Apply effect to every target
+	# Apply each effect to every target
 	for target_id in target_ids:
-		match skill.effect_type:
-			"damage":
-				var atk = combatants[user_id]["stats"]
-				var dmg = skill.effect_value + (atk.magic_attack if atk.magic_attack else atk.attack)
-				_apply_damage(user_id, target_id, dmg)
-			"heal":
-				var atk = combatants[user_id]["stats"]
-				var heal = skill.effect_value + (atk.magic_attack if atk.magic_attack else 0) * 0.5
-				var tgt = combatants[target_id]["stats"]
-				tgt.current_hp = min(tgt.current_hp + heal, tgt.max_hp)
-				EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+		for effect in skill.effects:
+			_apply_effect(user_id, target_id, effect)
 
 	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
 	
+	
 func _apply_damage(attacker_id: String, defender_id: String, damage: int):
+	
 	if combatants[defender_id].get("defending", false):
 		damage = max(1, damage / 2)
 	var def = combatants[defender_id]["stats"]
@@ -357,6 +358,41 @@ func _apply_damage(attacker_id: String, defender_id: String, damage: int):
 # ------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------
+func _apply_effect(user_id: String, target_id: String, effect: EffectData):
+	var target = combatants[target_id]["stats"]
+	var value = effect.value
+
+	# Scale value based on user stats if flagged
+	if effect.stat_scale:
+		var user = combatants[user_id]["stats"]
+		match effect.effect_type:
+			"damage":
+				value += (user.magic_attack if user.magic_attack else user.attack)
+			"heal_hp":
+				value += int((user.magic_attack if user.magic_attack else user.attack) * 0.5)
+			# future scaling types here
+
+	# Apply the effect
+	match effect.effect_type:
+		"damage":
+			var dmg = max(1, value - target.magic_defense / 2)
+			_apply_damage(user_id, target_id, dmg)
+		"heal_hp":
+			target.current_hp = min(target.current_hp + value, target.max_hp)
+			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+		"heal_mp":
+			combatants[target_id]["mp"] = min(combatants[target_id]["mp"] + value, target.max_mp)
+			target.current_mp = combatants[target_id]["mp"]
+			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+		"heal_stamina":
+			combatants[target_id]["stamina"] = min(combatants[target_id]["stamina"] + value, target.max_stamina)
+			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+		"heal_ammo":
+			combatants[target_id]["ammo"] = min(combatants[target_id]["ammo"] + value, target.max_ammo)
+			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+		# Additional effects (cure_poison, buff, debuff) will be added here later
+		
+				
 func _get_skills_with_affordability(combatant_id: String) -> Array:
 	var c = combatants[combatant_id]
 	var stats: CombatantStats = c["stats"]

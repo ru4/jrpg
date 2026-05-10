@@ -58,6 +58,9 @@ var enemy_labels: Dictionary = {}              # id -> HP Label
 var hero_rows: Dictionary = {}                 # id -> wrapper VBox (for highlighting)
 var hero_atb_bars: Dictionary = {}             # id -> ProgressBar
 
+var hero_resource_labels: Dictionary = {}   # id -> Label (only for the resource that applies)
+
+
 # 3D model cache
 var combatant_models: Dictionary = {}          # id -> Node3D
 var combatant_anim_players: Dictionary = {}    # id -> AnimationPlayer
@@ -176,6 +179,27 @@ func _add_combatant_row(snapshot: Dictionary, is_player: bool) -> Label:
 		hero_labels[snapshot["id"]] = hp_label
 		hero_atb_bars[snapshot["id"]] = atb_bar
 		hero_rows[snapshot["id"]] = wrapper
+		
+		# Add resource label if applicable
+		var resource_label: Label = null
+		if snapshot["max_mp"] > 0:
+			resource_label = Label.new()
+			resource_label.text = "MP: " + str(snapshot["current_mp"]) + "/" + str(snapshot["max_mp"])
+			resource_label.modulate = Color.DODGER_BLUE
+		elif snapshot["max_stamina"] > 0:
+			resource_label = Label.new()
+			resource_label.text = "SP: " + str(snapshot["current_stamina"]) + "/" + str(snapshot["max_stamina"])
+			resource_label.modulate = Color.GREEN
+		elif snapshot["max_ammo"] > 0:
+			resource_label = Label.new()
+			resource_label.text = "Ammo: " + str(snapshot["current_ammo"]) + "/" + str(snapshot["max_ammo"])
+			resource_label.modulate = Color.GOLD
+
+		if resource_label:
+			resource_label.add_theme_font_size_override("font_size", 10)
+			wrapper.add_child(resource_label)
+			hero_resource_labels[snapshot["id"]] = resource_label
+			
 	else:
 		enemies_status_container.add_child(row)
 		enemy_labels[snapshot["id"]] = hp_label
@@ -188,6 +212,7 @@ func _rebuild_hero_status(party: Dictionary):
 	hero_labels.clear()
 	hero_rows.clear()
 	hero_atb_bars.clear()
+	hero_resource_labels.clear()
 	for hero_id in party:
 		_add_combatant_row(party[hero_id], true)
 
@@ -365,9 +390,20 @@ func _on_combatant_snapshot_updated(snapshot: Dictionary):
 
 	if hero_labels.has(id):
 		hero_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+		# Update resource label if exists
+		if hero_resource_labels.has(id):
+			var label = hero_resource_labels[id]
+			if snapshot["max_mp"] > 0:
+				label.text = "MP: " + str(snapshot["current_mp"]) + "/" + str(snapshot["max_mp"])
+			elif snapshot["max_stamina"] > 0:
+				label.text = "SP: " + str(snapshot["current_stamina"]) + "/" + str(snapshot["max_stamina"])
+			elif snapshot["max_ammo"] > 0:
+				label.text = "Ammo: " + str(snapshot["current_ammo"]) + "/" + str(snapshot["max_ammo"])
+	
 	elif enemy_labels.has(id):
 		enemy_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
-
+		
+		
 func _on_damage_dealt(attacker_id: String, target_id: String, amount: int):
 	# Store for later (shown during animation sequence)
 	pending_damages[target_id] = pending_damages.get(target_id, 0) + amount
@@ -456,7 +492,11 @@ func _on_skills_pressed():
 
 func _on_skill_selected(skill: SkillData):
 	skill_menu.visible = false
-	var action_data = { "type": "skill", "skill_id": skill.skill_id }
+	var action_data = {
+		"type": "skill", 
+		"skill_id": skill.skill_id,
+		"skill_name": skill.skill_name 
+	}
 
 	match skill.target_type:
 		"self":
@@ -500,9 +540,36 @@ func _on_item_pressed():
 
 func _on_item_selected(item_id: String):
 	item_menu.visible = false
-	var action_data = { "type": "item", "item_id": item_id }
-	_open_target_menu(TARGET_ALLY, action_data)   # for now, items target allies
-
+	var item_data = GameState.item_database[item_id]
+	var action_data = {
+		"type": "item",
+		"item_id": item_id,
+		"item_name": item_data.item_name 
+	}
+	match item_data.target_type:
+		"self":
+			action_data["target_ids"] = [active_hero_id]
+			EventBus.action_selected.emit(active_hero_id, action_data)
+		"all_enemies":
+			var ids = []
+			for enemy_id in enemy_snapshots:
+				if enemy_snapshots[enemy_id]["is_alive"]:
+					ids.append(enemy_id)
+			action_data["target_ids"] = ids
+			EventBus.action_selected.emit(active_hero_id, action_data)
+		"all_allies":
+			var ids = []
+			for hero_id in party_snapshots:
+				if party_snapshots[hero_id]["is_alive"]:
+					ids.append(hero_id)
+			action_data["target_ids"] = ids
+			EventBus.action_selected.emit(active_hero_id, action_data)
+		_:   # single_enemy or single_ally
+			if item_data.target_type == "single_ally":
+				_open_target_menu(TARGET_ALLY, action_data)
+			else:
+				_open_target_menu(TARGET_ENEMY, action_data)
+				
 # ------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------

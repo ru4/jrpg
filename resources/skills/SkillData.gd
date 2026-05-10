@@ -5,8 +5,7 @@ extends Resource
 @export var skill_name: String = ""
 @export_multiline var description: String = ""
 
-@export_enum("damage", "heal", "poison", "buff", "debuff") var effect_type: String = "damage"
-@export var effect_value: int = 0
+@export var effects: Array[EffectData] = []    # multiple effects, same resource as items
 
 @export_enum("mp", "stamina", "ammo") var resource_type: String = "mp"
 @export var resource_cost: int = 0

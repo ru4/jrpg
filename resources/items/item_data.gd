@@ -4,6 +4,7 @@ extends Resource
 @export var item_id: String = ""            # "potion", "antidote", etc.
 @export var item_name: String = ""
 @export var description: String = ""
-@export var effect_type: String = ""        # "heal_hp", "heal_mp", "cure_poison", etc.
-@export var effect_value: int = 0           # e.g., 50 for a potion
+@export var effects: Array[EffectData] = []   # multiple effects to apply when used
+@export_enum("single_enemy", "all_enemies", "single_ally", "all_allies", "self") var target_type: String = "single_ally"
+
 @export var icon: Texture2D                 # optional – for later UI

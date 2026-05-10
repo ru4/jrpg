@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cw7rie5m5s0yr"]
+
+[ext_resource type="Script" uid="uid://d0lbvaq4peedf" path="res://resources/items/item_data.gd" id="1_2fin7"]
+[ext_resource type="Script" uid="uid://dftpy8lb1l3wt" path="res://resources/common/effect_data.gd" id="1_g3teq"]
+
+[sub_resource type="Resource" id="Resource_g3teq"]
+script = ExtResource("1_g3teq")
+value = 1000
+metadata/_custom_type_script = "uid://dftpy8lb1l3wt"
+
+[sub_resource type="Resource" id="Resource_ejrnc"]
+script = ExtResource("1_g3teq")
+effect_type = "heal_mp"
+value = 1000
+metadata/_custom_type_script = "uid://dftpy8lb1l3wt"
+
+[resource]
+script = ExtResource("1_2fin7")
+item_id = "elixir"
+item_name = "Elixir"
+description = "Fully restores HP and MP."
+effects = Array[ExtResource("1_g3teq")]([SubResource("Resource_g3teq"), SubResource("Resource_ejrnc")])
+target_type = "all_allies"
+metadata/_custom_type_script = "uid://d0lbvaq4peedf"

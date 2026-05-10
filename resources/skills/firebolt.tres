@@ -1,13 +1,21 @@
 [gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://dkjok0l7hwqw5"]
 
+[ext_resource type="Script" uid="uid://dftpy8lb1l3wt" path="res://resources/common/effect_data.gd" id="1_1ol63"]
 [ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="1_hji01"]
+
+[sub_resource type="Resource" id="Resource_p3w6q"]
+script = ExtResource("1_1ol63")
+effect_type = "damage"
+value = 25
+stat_scale = true
+metadata/_custom_type_script = "uid://dftpy8lb1l3wt"
 
 [resource]
 script = ExtResource("1_hji01")
 skill_id = "firebolt"
 skill_name = "Firebolt"
 description = "A basic fire spell."
-effect_value = 25
+effects = Array[ExtResource("1_1ol63")]([SubResource("Resource_p3w6q")])
 resource_cost = 5
 target_type = "all_enemies"
 metadata/_custom_type_script = "uid://v8xy4768dbkx"
