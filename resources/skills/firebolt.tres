@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://dkjok0l7hwqw5"]
+
+[ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="1_hji01"]
+
+[resource]
+script = ExtResource("1_hji01")
+skill_id = "firebolt"
+skill_name = "Firebolt"
+description = "A basic fire spell."
+effect_type = "damage"
+effect_value = 25
+resource_type = "mp"
+resource_cost = 5
+target_type = "single_enemy"
+metadata/_custom_type_script = "uid://v8xy4768dbkx"

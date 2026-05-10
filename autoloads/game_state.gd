@@ -13,6 +13,11 @@ var hero_exp: Dictionary = {}          # hero_id -> int
 var hero_level: Dictionary = {}        # hero_id -> int
 var hero_next_level: Dictionary = {}   # hero_id -> int
 
+var hero_stamina: Dictionary = {}   # hero_id -> int (Sam)
+var hero_ammo: Dictionary = {}      # hero_id -> int (Alex)
+
+
+
 # item_id -> count
 var inventory: Dictionary = {
 	"potion": 3,
@@ -87,3 +92,25 @@ func use_item(item_id: String) -> ItemData:
 		inventory.erase(item_id)
 	return item_database.get(item_id, null)
 	
+
+
+#for world UI (e.g., skill list outside battle).
+func get_available_skills(hero_id: String) -> Array[SkillData]:
+	var stats = hero_stats[hero_id]
+	var skills: Array[SkillData] = []
+	for skill in stats.skills:
+		if skill.required_level > hero_level[hero_id]:
+			continue
+		# Check resource
+		match skill.resource_type:
+			"mp":
+				if stats.current_mp < skill.resource_cost:
+					continue
+			"stamina":
+				if hero_stamina.get(hero_id, 0) < skill.resource_cost:
+					continue
+			"ammo":
+				if hero_ammo.get(hero_id, 0) < skill.resource_cost:
+					continue
+		skills.append(skill)
+	return skills

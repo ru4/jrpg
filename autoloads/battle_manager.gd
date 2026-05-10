@@ -1,11 +1,11 @@
 extends Node
 
-var combatants: Dictionary = {}         # id -> { stats, is_player, is_alive }
+var combatants: Dictionary = {}         # id -> { stats, is_player, is_alive, mp, stamina, ammo }
 var atb_timers: Dictionary = {}         # id -> float 0..1
 var turn_queue: Array = []              # ids ready to act
 var active_combatant_id: String = ""
 var battle_active: bool = false
-var enemies: Array = []                 # ordered enemy ids (for message building)
+var enemies: Array = []                 # ordered enemy ids
 
 @export var atb_base_speed: float = 0.5
 
@@ -13,6 +13,7 @@ func _ready():
 	EventBus.battle_started.connect(_on_battle_started)
 	EventBus.action_selected.connect(_on_action_selected)
 	EventBus.battle_ended.connect(_on_battle_ended)
+	EventBus.action_animation_complete.connect(_on_action_animation_complete)
 
 # ------------------------------------------------------------
 # Snapshot helper
@@ -27,7 +28,7 @@ func _snapshot(id: String) -> Dictionary:
 		"max_hp": st.max_hp,
 		"is_player": c["is_player"],
 		"is_alive": c["is_alive"],
-		 "model": st.model  
+		"model": st.model
 	}
 
 func _snapshot_dict(ids: Array) -> Dictionary:
@@ -41,7 +42,6 @@ func _snapshot_dict(ids: Array) -> Dictionary:
 # ------------------------------------------------------------
 func _on_battle_started(encounter_data: Dictionary):
 	battle_active = false
-
 	combatants.clear()
 	atb_timers.clear()
 	turn_queue.clear()
@@ -53,7 +53,10 @@ func _on_battle_started(encounter_data: Dictionary):
 		combatants[hero_id] = {
 			"stats": stats,
 			"is_player": true,
-			"is_alive": true
+			"is_alive": true,
+			"mp": stats.current_mp,
+			"stamina": stats.max_stamina,
+			"ammo": stats.max_ammo
 		}
 		atb_timers[hero_id] = 0.0
 
@@ -64,16 +67,17 @@ func _on_battle_started(encounter_data: Dictionary):
 		combatants[enemy_name] = {
 			"stats": enemy_stats,
 			"is_player": false,
-			"is_alive": true
+			"is_alive": true,
+			"mp": enemy_stats.current_mp,
+			"stamina": enemy_stats.max_stamina,
+			"ammo": enemy_stats.max_ammo
 		}
 		atb_timers[enemy_name] = 0.0
 		enemies.append(enemy_name)
 
 	await SceneDirector.load_battle(encounter_data)
-
 	_emit_battle_initialized()
-
-	EventBus.battle_message.emit(_intro_message(encounter_data["enemies"]))
+	EventBus.battle_event.emit(_intro_message(encounter_data["enemies"]), { "type": "notification" })
 	battle_active = true
 
 # ------------------------------------------------------------
@@ -86,36 +90,52 @@ func _process(delta):
 	for id in combatants:
 		if not combatants[id]["is_alive"]:
 			continue
-		if id == active_combatant_id:      # ← pause while acting
+		if id == active_combatant_id:
 			continue
-			
+
 		var speed_stat = combatants[id]["stats"].speed
 		var new_progress = atb_timers[id] + atb_base_speed * (speed_stat / 20.0) * delta
 		atb_timers[id] = new_progress
 
-		# Emit ATB progress for visible combatants (heroes only here)
 		if combatants[id]["is_player"]:
 			EventBus.atb_progress_updated.emit(id, new_progress)
 
 		if new_progress >= 1.0 and id not in turn_queue:
 			turn_queue.append(id)
-			
 
 	while turn_queue.size() > 0 and active_combatant_id == "":
 		var next_id = turn_queue.pop_front()
 		if not combatants[next_id]["is_alive"]:
 			continue
-		_start_turn(next_id)   # handles ATB reset, signal, and turn logic
-		
+		_start_turn(next_id)
 
 # ------------------------------------------------------------
 # Turn handling
 # ------------------------------------------------------------
+func _on_action_animation_complete():
+	# Only end the turn if the battle is still active and we have an acting combatant
+	if not battle_active or active_combatant_id == "":
+		return
+	_end_current_turn()
+	
+func _start_turn(combatant_id: String):
+	combatants[combatant_id].erase("defending")
+	active_combatant_id = combatant_id
+	atb_timers[combatant_id] = 0.0
+	if combatants[combatant_id]["is_player"]:
+		EventBus.atb_progress_updated.emit(combatant_id, 0.0)
+		_player_turn(combatant_id)
+	else:
+		await get_tree().create_timer(1.0).timeout
+		if battle_active and combatants[combatant_id]["is_alive"]:
+			_enemy_turn(combatant_id)
+
 func _player_turn(hero_id: String):
-	EventBus.battle_message.emit(_snapshot(hero_id)["name"] + "'s turn!")
+	EventBus.battle_event.emit(_snapshot(hero_id)["name"] + "'s turn!", { "type": "turn" })
 	EventBus.player_turn_ready.emit(
 		_snapshot(hero_id),
-		_get_alive_snapshots(enemies)   # only alive enemies
+		_get_alive_snapshots(enemies),
+		_get_skills_with_affordability(hero_id)
 	)
 
 func _enemy_turn(enemy_id: String):
@@ -123,142 +143,180 @@ func _enemy_turn(enemy_id: String):
 	for id in combatants:
 		if combatants[id]["is_player"] and combatants[id]["is_alive"]:
 			alive_heroes.append(id)
-	if alive_heroes.size() > 0:
-		var target = alive_heroes[randi() % alive_heroes.size()]
-		_execute_action(enemy_id, "attack", target)
-		_end_current_turn()
-		
-func _on_action_selected(combatant_id: String, action: String, target_id: String):
+	if alive_heroes.size() == 0:
+		return
+	var target = alive_heroes[randi() % alive_heroes.size()]
+
+	# Decide whether to use a skill (30% chance if any affordable skill)
+	var skills_info = _get_skills_with_affordability(enemy_id)
+	var affordable_skills: Array[SkillData] = []
+	for info in skills_info:
+		if info["affordable"]:
+			affordable_skills.append(info["skill"])
+
+	var should_use_skill = affordable_skills.size() > 0 and randf() < 0.3
+	if should_use_skill:
+		var skill = affordable_skills[randi() % affordable_skills.size()]
+		var dmg_target = target
+		if skill.target_type == "single_ally":  # enemy heal? treat as self
+			dmg_target = enemy_id
+		_emit_battle_event(enemy_id, "skill", dmg_target, skill.skill_name)
+		_action_skill(enemy_id, skill.skill_id, dmg_target)
+	else:
+		_emit_battle_event(enemy_id, "attack", target)
+		_action_attack(enemy_id, target)
+
+
+func _on_action_selected(combatant_id: String, action_data: Dictionary):
 	if combatant_id != active_combatant_id:
 		return
-
-	# Execute the action (this may modify stats, emit signals)
-	_execute_action(combatant_id, action, target_id)
-
-	# End the current turn after the action is fully resolved
-	_end_current_turn()
-
-func _execute_action(user_id: String, action: String, target_id: String):
-	match action:
+	var type = action_data["type"]
+	# Emit action message (with meta) before executing effect
+	match type:
 		"attack":
-			_action_attack(user_id, target_id)
+			_emit_battle_event(combatant_id, "attack", action_data["target_id"])
+		"defend":
+			_emit_battle_event(combatant_id, "defend", "")
+		"item":
+			_emit_battle_event(combatant_id, "item", action_data.get("target_id", combatant_id))
+		"skill":
+			_emit_battle_event(combatant_id, "skill", action_data["target_id"], action_data["skill_id"])
+
+	_execute_action(combatant_id, action_data)
+
+func _execute_action(user_id: String, action: Dictionary):
+	match action["type"]:
+		"attack":
+			_action_attack(user_id, action["target_id"])
 		"defend":
 			_action_defend(user_id)
 		"item":
-			_action_item(user_id, target_id)
-		# "magic", "item", etc. — add more here later
+			_action_item(user_id, action["item_id"], action.get("target_id", user_id))
+		"skill":
+			_action_skill(user_id, action["skill_id"], action["target_id"])
 		_:
-			push_warning("Unknown action: " + action)
+			push_warning("Unknown action: " + action["type"])
 
-
-func _start_turn(combatant_id: String):
-	# Clear defending flag from previous round (if any)
-	combatants[combatant_id].erase("defending")
-	
-	active_combatant_id = combatant_id
-	atb_timers[combatant_id] = 0.0
-	if combatants[combatant_id]["is_player"]:
-		EventBus.atb_progress_updated.emit(combatant_id, 0.0)
-		_player_turn(combatant_id)
-	else:
-		# Enemy turn: brief delay then act
-		await get_tree().create_timer(1.0).timeout
-		if battle_active and combatants[combatant_id]["is_alive"]:
-			_enemy_turn(combatant_id)
-			
 func _end_current_turn():
-	# Brief pause so the player can see the last message
 	await get_tree().create_timer(1.0).timeout
-	# Clean up defending flag and release the active combatant
 	if active_combatant_id != "":
 		active_combatant_id = ""
-		
-		
-					
+
 # ------------------------------------------------------------
-# Combat resolution
+# Action messages (helper)
 # ------------------------------------------------------------
-func _apply_damage(attacker_id: String, defender_id: String, damage: int):
-	# Halve damage if defending
-	if combatants[defender_id].get("defending", false):
-		damage = max(1, damage / 2)
+func _emit_battle_event(user_id: String, action_type: String, target_id: String, skill_name: String = ""):
+	var meta = {
+		"type": "action",
+		"attacker_id": user_id,
+		"target_id": target_id,
+		"action_type": action_type
+	}
+	if skill_name != "":
+		meta["skill_name"] = skill_name
 
-	var def = combatants[defender_id]["stats"]
-	def.current_hp -= damage
+	var attacker_name = _snapshot(user_id)["name"]
+	var target_name = _snapshot(target_id)["name"] if target_id != "" else ""
+	var text = ""
+	match action_type:
+		"attack":  text = attacker_name + " attacks " + target_name + "!"
+		"defend":  text = attacker_name + " defends!"
+		"skill":   text = attacker_name + " uses " + skill_name + " on " + target_name + "!"
+		"item":    text = attacker_name + " uses an item!"
+	EventBus.battle_event.emit(text, meta)
 
-	# Emit the damage event (for message display)
-	EventBus.damage_dealt.emit(attacker_id, defender_id, damage)
-
-	# Emit updated snapshot for the defender
-	EventBus.combatant_snapshot_updated.emit(_snapshot(defender_id))
-	
-	
-	# Check for death
-	if def.current_hp <= 0:
-		def.current_hp = 0
-		combatants[defender_id]["is_alive"] = false
-		EventBus.combatant_defeated.emit(defender_id)
-
-	# Check if the battle is over (victory/defeat)
-	_check_end_battle()
-	
+# ------------------------------------------------------------
+# Actions
+# ------------------------------------------------------------
 func _action_attack(attacker_id: String, defender_id: String):
 	var atk = combatants[attacker_id]["stats"]
 	var def = combatants[defender_id]["stats"]
 	var damage = max(1, atk.attack - def.defense / 2)
-
-	_apply_damage(attacker_id, defender_id, damage)	
+	_apply_damage(attacker_id, defender_id, damage)
 
 func _action_defend(user_id: String):
 	combatants[user_id]["defending"] = true
 	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
 
-func _action_item(user_id: String, item_id: String):
-	# The "target" for healing is the active hero (we're using the same user_id for now)
+func _action_item(user_id: String, item_id: String, target_id: String):
 	var item_data = GameState.use_item(item_id)
 	if not item_data:
 		return
-
 	match item_data.effect_type:
 		"heal_hp":
-			var stats = combatants[user_id]["stats"]
-			var heal_amount = item_data.effect_value
-			stats.current_hp = min(stats.current_hp + heal_amount, stats.max_hp)
-			EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
-			EventBus.battle_message.emit(user_id.capitalize() + " used " + item_data.item_name + "!")
-			
-					
-func _check_end_battle():
-	var players_alive = false
-	var enemies_alive = false
-	for id in combatants:
-		if combatants[id]["is_alive"]:
-			if combatants[id]["is_player"]:
-				players_alive = true
-			else:
-				enemies_alive = true
+			var stats = combatants[target_id]["stats"]
+			stats.current_hp = min(stats.current_hp + item_data.effect_value, stats.max_hp)
+			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+			EventBus.battle_event.emit(
+				_snapshot(user_id)["name"] + " used " + item_data.item_name + " on " + _snapshot(target_id)["name"] + "!",
+				{ "type": "notification" }
+			)
 
-	if not players_alive:
-		battle_active = false
-		EventBus.battle_defeat.emit()
-	elif not enemies_alive:
-		battle_active = false
-		var total_gold = _calculate_gold()
-		var exp_per_hero = _calculate_and_distribute_exp()
-		EventBus.battle_victory.emit(exp_per_hero, total_gold)
+func _action_skill(user_id: String, skill_id: String, target_id: String):
+	var skill: SkillData = null
+	for s in combatants[user_id]["stats"].skills:
+		if s.skill_id == skill_id:
+			skill = s
+			break
+	if not skill:
+		return
 
-func _on_battle_ended(result: String):
-	battle_active = false
-	combatants.clear()
-	atb_timers.clear()
-	turn_queue.clear()
-	active_combatant_id = ""
-	enemies.clear()
+	# Deduct resource
+	match skill.resource_type:
+		"mp":      combatants[user_id]["mp"] -= skill.resource_cost
+		"stamina": combatants[user_id]["stamina"] -= skill.resource_cost
+		"ammo":    combatants[user_id]["ammo"] -= skill.resource_cost
+	combatants[user_id]["stats"].current_mp = combatants[user_id]["mp"]
 
+	# Apply effect
+	match skill.effect_type:
+		"damage":
+			var atk = combatants[user_id]["stats"]
+			var dmg = skill.effect_value + (atk.magic_attack if atk.magic_attack else atk.attack)
+			_apply_damage(user_id, target_id, dmg)
+		"heal":
+			var atk = combatants[user_id]["stats"]
+			var heal = skill.effect_value + (atk.magic_attack if atk.magic_attack else 0) * 0.5
+			var tgt = combatants[target_id]["stats"]
+			tgt.current_hp = min(tgt.current_hp + heal, tgt.max_hp)
+			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))
+
+	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
+
+func _apply_damage(attacker_id: String, defender_id: String, damage: int):
+	if combatants[defender_id].get("defending", false):
+		damage = max(1, damage / 2)
+	var def = combatants[defender_id]["stats"]
+	def.current_hp -= damage
+
+	EventBus.damage_dealt.emit(attacker_id, defender_id, damage)
+	EventBus.combatant_snapshot_updated.emit(_snapshot(defender_id))
+
+	if def.current_hp <= 0:
+		def.current_hp = 0
+		combatants[defender_id]["is_alive"] = false
+		EventBus.combatant_defeated.emit(defender_id)
+
+	_check_end_battle()
 
 # ------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------
+func _get_skills_with_affordability(combatant_id: String) -> Array:
+	var c = combatants[combatant_id]
+	var stats: CombatantStats = c["stats"]
+	var skills_info = []
+	for skill in stats.skills:
+		if skill.required_level > stats.level:
+			continue
+		var affordable = true
+		match skill.resource_type:
+			"mp":      affordable = c["mp"] >= skill.resource_cost
+			"stamina": affordable = c["stamina"] >= skill.resource_cost
+			"ammo":    affordable = c["ammo"] >= skill.resource_cost
+		skills_info.append({ "skill": skill, "affordable": affordable })
+	return skills_info
+
 func _get_alive_snapshots(dict_ids: Array) -> Dictionary:
 	var snap = {}
 	for id in dict_ids:
@@ -266,38 +324,30 @@ func _get_alive_snapshots(dict_ids: Array) -> Dictionary:
 			snap[id] = _snapshot(id)
 	return snap
 
-func _emit_battle_initialized():
-	var party_ids = []
+func _check_end_battle():
+	var p_alive = false
+	var e_alive = false
 	for id in combatants:
-		if combatants[id]["is_player"]:
-			party_ids.append(id)
-	EventBus.battle_initialized.emit(
-		_snapshot_dict(party_ids),
-		_snapshot_dict(enemies)   # enemies list already contains only alive? Actually enemies are alive at start.
-	)
-
-func _intro_message(enemy_names: Array) -> String:
-	var count = enemy_names.size()
-	var names = []
-	for e in enemy_names:
-		names.append(_snapshot(e)["name"])
-	if count == 1:
-		return "A " + names[0] + " appears!"
-	elif count == 2:
-		return names[0] + " and " + names[1] + " appear!"
-	else:
-		return "Wild " + ", ".join(names.slice(0, -1)) + " and " + names[-1] + " appear!"
+		if combatants[id]["is_alive"]:
+			if combatants[id]["is_player"]: p_alive = true
+			else: e_alive = true
+	if not p_alive:
+		battle_active = false
+		EventBus.battle_defeat.emit()
+	elif not e_alive:
+		battle_active = false
+		var gold = _calculate_gold()
+		var exp_per_hero = _calculate_and_distribute_exp()
+		EventBus.battle_victory.emit(exp_per_hero, gold)
 
 func _calculate_exp() -> int:
 	var total = 0
-	for eid in enemies:
-		total += combatants[eid]["stats"].exp_yield
+	for eid in enemies: total += combatants[eid]["stats"].exp_yield
 	return total
 
 func _calculate_gold() -> int:
 	var total = 0
-	for eid in enemies:
-		total += combatants[eid]["stats"].gold_yield
+	for eid in enemies: total += combatants[eid]["stats"].gold_yield
 	return total
 
 func _calculate_and_distribute_exp() -> Dictionary:
@@ -306,8 +356,7 @@ func _calculate_and_distribute_exp() -> Dictionary:
 	for id in combatants:
 		if combatants[id]["is_player"] and combatants[id]["is_alive"]:
 			alive_heroes.append(id)
-	if alive_heroes.size() == 0:
-		return {}
+	if alive_heroes.size() == 0: return {}
 	var exp_each = total_exp / alive_heroes.size()
 	var result = {}
 	for hero_id in alive_heroes:
@@ -318,3 +367,25 @@ func _calculate_and_distribute_exp() -> Dictionary:
 			"new_level": GameState.hero_level[hero_id]
 		}
 	return result
+
+func _emit_battle_initialized():
+	var party_ids = []
+	for id in combatants:
+		if combatants[id]["is_player"]: party_ids.append(id)
+	EventBus.battle_initialized.emit(_snapshot_dict(party_ids), _snapshot_dict(enemies))
+
+func _intro_message(names: Array) -> String:
+	var count = names.size()
+	var display_names = []
+	for n in names: display_names.append(_snapshot(n)["name"])
+	if count == 1: return "A " + display_names[0] + " appears!"
+	elif count == 2: return display_names[0] + " and " + display_names[1] + " appear!"
+	else: return "Wild " + ", ".join(display_names.slice(0, -1)) + " and " + display_names[-1] + " appear!"
+
+func _on_battle_ended(result: String):
+	battle_active = false
+	combatants.clear()
+	atb_timers.clear()
+	turn_queue.clear()
+	active_combatant_id = ""
+	enemies.clear()

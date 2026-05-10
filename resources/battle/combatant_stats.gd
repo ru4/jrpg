@@ -1,14 +1,41 @@
 class_name CombatantStats
 extends Resource
 
+# ---------- Identity ----------
 @export var name: String = "Unknown"
 @export var level: int = 1
+
+# ---------- Core Stats ----------
 @export var max_hp: int = 100
 @export var current_hp: int = max_hp
 @export var speed: int = 10
 @export var attack: int = 20
 @export var defense: int = 10
-@export var exp_yield: int = 10      # EXP given when defeated
-@export var gold_yield: int = 5       # Gold given when defeated
-@export var exp_to_next: int = 50     # EXP needed for next level (heroes only)
-@export var model: PackedScene   # the .glb/.tscn for this combatant
+
+# ---------- Magic Stats ----------
+@export var max_mp: int = 0
+@export var current_mp: int = max_mp
+@export var magic_attack: int = 10
+@export var magic_defense: int = 10
+
+# ---------- Alternative Resources ----------
+# For Sam (uses Stamina)
+@export var max_stamina: int = 0
+@export var current_stamina: int = max_stamina
+
+# For Alex (uses Ammo)
+@export var max_ammo: int = 0
+@export var current_ammo: int = max_ammo
+
+# ---------- Rewards (enemies only) ----------
+@export var exp_yield: int = 10
+@export var gold_yield: int = 5
+
+# ---------- Progression ----------
+@export var exp_to_next: int = 50     # for heroes
+
+# ---------- Skills ----------
+@export var skills: Array[SkillData] = []   # SkillData resources (placeholder for now)
+
+# ---------- Visual ----------
+@export var model: PackedScene       # 3D model (.glb/.tscn)
