@@ -60,11 +60,20 @@ func _on_battle_started(encounter_data: Dictionary):
 		}
 		atb_timers[hero_id] = 0.0
 
-	# Enemies
+	# Enemies – generate unique IDs for duplicates
+	var enemy_counts = {}   # base_name -> number of instances so far
 	for enemy_name in encounter_data["enemies"]:
+		# Build a unique key (e.g., "slime", "slime_2", "slime_3")
+		var key = enemy_name
+		if enemy_counts.has(enemy_name):
+			enemy_counts[enemy_name] += 1
+			key = enemy_name + "_" + str(enemy_counts[enemy_name])
+		else:
+			enemy_counts[enemy_name] = 1
+
 		var stats_path = "res://resources/characters/" + enemy_name + "_stats.tres"
 		var enemy_stats: CombatantStats = load(stats_path)
-		combatants[enemy_name] = {
+		combatants[key] = {
 			"stats": enemy_stats,
 			"is_player": false,
 			"is_alive": true,
@@ -72,8 +81,8 @@ func _on_battle_started(encounter_data: Dictionary):
 			"stamina": enemy_stats.max_stamina,
 			"ammo": enemy_stats.max_ammo
 		}
-		atb_timers[enemy_name] = 0.0
-		enemies.append(enemy_name)
+		atb_timers[key] = 0.0
+		enemies.append(key)
 
 	await SceneDirector.load_battle(encounter_data)
 	_emit_battle_initialized()
