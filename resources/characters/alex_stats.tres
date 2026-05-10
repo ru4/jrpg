@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://w0e5h10skw6t"]
 
-[ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/battle/combatant_stats.gd" id="1_61upi"]
-[ext_resource type="PackedScene" uid="uid://camsxvv1ubhlk" path="res://assets/characters/models/Sam/sam.glb" id="1_c0yo0"]
+[ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_61upi"]
+[ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/Sam/sam.glb" id="1_c0yo0"]
 
 [resource]
 script = ExtResource("1_61upi")

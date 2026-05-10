@@ -30,9 +30,9 @@ var item_database: Dictionary = {}
 
 func _ready():
 	# Load all hero stats at game start
-	hero_stats["sam"] = load("res://resources/battle/sam_stats.tres") as CombatantStats
-	hero_stats["alex"] = load("res://resources/battle/alex_stats.tres") as CombatantStats
-	hero_stats["maya"] = load("res://resources/battle/maya_stats.tres") as CombatantStats
+	hero_stats["sam"] = load("res://resources/characters/sam_stats.tres") as CombatantStats
+	hero_stats["alex"] = load("res://resources/characters/alex_stats.tres") as CombatantStats
+	hero_stats["maya"] = load("res://resources/characters/maya_stats.tres") as CombatantStats
 
 	# Init progression for each hero
 	for hero_id in party_members:

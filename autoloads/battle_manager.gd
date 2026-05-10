@@ -62,7 +62,7 @@ func _on_battle_started(encounter_data: Dictionary):
 
 	# Enemies
 	for enemy_name in encounter_data["enemies"]:
-		var stats_path = "res://resources/battle/" + enemy_name + "_stats.tres"
+		var stats_path = "res://resources/characters/" + enemy_name + "_stats.tres"
 		var enemy_stats: CombatantStats = load(stats_path)
 		combatants[enemy_name] = {
 			"stats": enemy_stats,

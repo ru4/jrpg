@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://b8hbs1prv2s8c"]
 
-[ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/battle/combatant_stats.gd" id="1_88x8a"]
-[ext_resource type="PackedScene" uid="uid://cx2t46i18u4yk" path="res://assets/enemies/models/solider1/solider1.glb" id="1_w3ams"]
+[ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_88x8a"]
+[ext_resource type="PackedScene" uid="uid://ci4iotp8ni1b1" path="res://assets/enemies/models/solider1/solider1.glb" id="1_w3ams"]
 
 [resource]
 script = ExtResource("1_88x8a")
