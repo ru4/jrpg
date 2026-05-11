@@ -17,7 +17,7 @@ extends Resource
 @export var interactions: Array[Dictionary] = [
 	{ "position": Vector3(1,0,2), "type": "npc", "id": "shopkeeper_1", "dialogue_id": "elder", "one_shot": false, "has_routine": true },
 	{ "position": Vector3(-3,0,4), "type": "chest", "id": "forest_chest_01", "dialogue_id": "chest_found", "one_shot": true },
-	{ "position": Vector3(0,1,-2), "type": "painting", "id": "museum_painting_3", "dialogue_id": "painting_examined", "one_shot": false },
+	{ "position": Vector3(0,1,-2), "type": "save_point", "id": "save_point_1", "dialogue_id": "save_point", "one_shot": false },
 ]
 
 # Each: { "position": Vector3, "type": "dialogue"/"chest"/..., "dialogue_id": "greeting", "one_shot": true }

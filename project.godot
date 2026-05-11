@@ -23,6 +23,7 @@ DialogueManager="*uid://bo58qdq75emg4"
 TransitionManager="*uid://b3qcnx6fispe"
 BattleManager="*uid://cjgq68t8f4wio"
 SceneDirector="*uid://b3g1t8f75ywwa"
+SaveManager="*uid://csxu1v1jtsaac"
 
 [display]
 

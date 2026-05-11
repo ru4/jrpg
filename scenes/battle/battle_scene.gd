@@ -43,10 +43,11 @@ extends Node3D
 # ------------------------------------------------------------
 # Internal state
 # ------------------------------------------------------------
-var encounter_data: Dictionary = {}
-var pending_data: Dictionary = {}
-var pending_defeats: Array[String] = []   # combatant IDs that died during the current action
-
+var pending_action_state: Dictionary = {
+    "damages": {},          # target_id -> total damage
+    "defeats": [],          # combatant IDs that died
+    "snapshots": {}         # id -> snapshot
+}
 
 var party_snapshots: Dictionary = {}          # id -> snapshot
 var enemy_snapshots: Dictionary = {}           # id -> snapshot
@@ -69,7 +70,6 @@ var combatant_anim_players: Dictionary = {}    # id -> AnimationPlayer
 var current_skills: Array = []
 
 # Damage pending for animation sequence
-var pending_damages: Dictionary = {}   # target_id -> amount (summed)
 var animation_sequence_running: bool = false
 
 # Target menu type constants
@@ -79,13 +79,9 @@ const TARGET_ALLY  = 1
 # ------------------------------------------------------------
 # Setup
 # ------------------------------------------------------------
-func setup(data: Dictionary) -> void:
-	pending_data = data
 
 func _ready():
-	encounter_data = pending_data
-	pending_data = {}
-
+	
 	# Hide all menus
 	command_menu.visible = false
 	target_menu.visible = false
@@ -257,6 +253,7 @@ func _open_target_menu(target_type: int, action_data: Dictionary):
 func _on_target_selected(target_id: String, action_data: Dictionary):
 	target_menu.visible = false
 	action_data["target_ids"] = [target_id]      # always an array now
+	EventBus.atb_pause.emit(false)
 	EventBus.action_selected.emit(active_hero_id, action_data)
 	
 # ------------------------------------------------------------
@@ -283,6 +280,7 @@ func _on_battle_event(meta: Dictionary):
 			target_menu.visible = false
 			skill_menu.visible = false
 			item_menu.visible = false
+			EventBus.atb_pause.emit(true)
 
 		"intro":
 			var ids = meta["enemy_ids"]
@@ -301,6 +299,12 @@ func _on_battle_event(meta: Dictionary):
 # ------------------------------------------------------------
 func _start_action_sequence(message: String, meta: Dictionary):
 	animation_sequence_running = true
+
+	# Clear all pending action results for this new sequence
+	pending_action_state["damages"].clear()
+	pending_action_state["defeats"].clear()
+	pending_action_state["snapshots"].clear()
+
 	message_label.text = message
 	command_menu.visible = false
 
@@ -321,21 +325,29 @@ func _start_action_sequence(message: String, meta: Dictionary):
 		await _wait_for_animation(target_ids[-1], "hit2")
 
 	# Show damage message (if any)
-	if pending_damages.size() > 0:
+	var dmg_dict: Dictionary = pending_action_state["damages"]
+	if dmg_dict.size() > 0:
 		var lines = []
-		for tgt_id in pending_damages:
-			var dmg = pending_damages[tgt_id]
-			lines.append(_get_display_name(tgt_id) + " took " + str(dmg) + " damage")
+		for tgt_id in dmg_dict:
+			lines.append(_get_display_name(tgt_id) + " took " + str(dmg_dict[tgt_id]) + " damage")
 		message_label.text = " and ".join(lines)
-		pending_damages.clear()
-	
+		dmg_dict.clear()
+
 	# Play death animations for every defeated combatant
-	if pending_defeats.size() > 0:
-		for id in pending_defeats:
+	var defeats: Array = pending_action_state["defeats"]
+	if defeats.size() > 0:
+		for id in defeats:
 			_play_defeat_animation(id)
-		await _wait_for_animation(pending_defeats[-1], "death")
-		pending_defeats.clear()
-		
+		await _wait_for_animation(defeats[-1], "death")
+		defeats.clear()
+
+	# Apply all buffered snapshot updates now (HP bars, resource bars, etc.)
+	var snaps: Dictionary = pending_action_state["snapshots"]
+	if snaps.size() > 0:
+		for id in snaps:
+			_apply_snapshot_hp_ui(id, snaps[id])
+		snaps.clear()
+
 	animation_sequence_running = false
 	EventBus.action_animation_complete.emit()
 
@@ -395,38 +407,29 @@ func _on_player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary, skill
 
 func _on_combatant_snapshot_updated(snapshot: Dictionary):
 	var id = snapshot["id"]
-	if id in party_snapshots:
-		party_snapshots[id] = snapshot
-	elif id in enemy_snapshots:
-		enemy_snapshots[id] = snapshot
+	if id in party_snapshots: party_snapshots[id] = snapshot
+	elif id in enemy_snapshots: enemy_snapshots[id] = snapshot
 
-	if hero_labels.has(id):
-		hero_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
-		# Update resource label if exists
-		if hero_resource_labels.has(id):
-			var label = hero_resource_labels[id]
-			if snapshot["max_mp"] > 0:
-				label.text = "MP: " + str(snapshot["current_mp"]) + "/" + str(snapshot["max_mp"])
-			elif snapshot["max_stamina"] > 0:
-				label.text = "SP: " + str(snapshot["current_stamina"]) + "/" + str(snapshot["max_stamina"])
-			elif snapshot["max_ammo"] > 0:
-				label.text = "Ammo: " + str(snapshot["current_ammo"]) + "/" + str(snapshot["max_ammo"])
-	
-	elif enemy_labels.has(id):
-		enemy_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
-		
+	# Resources should update instantly
+	_apply_snapshot_resources_ui(id, snapshot)
+
+	# HP changes are buffered during an animation sequence
+	if animation_sequence_running:
+		pending_action_state["snapshots"][id] = snapshot
+		return
+	_apply_snapshot_hp_ui(id, snapshot)
+
 		
 func _on_damage_dealt(attacker_id: String, target_id: String, amount: int):
 	# Store for later (shown during animation sequence)
-	pending_damages[target_id] = pending_damages.get(target_id, 0) + amount
+	var dmg_dict: Dictionary = pending_action_state["damages"]
+	dmg_dict[target_id] = dmg_dict.get(target_id, 0) + amount
 
 func _on_combatant_defeated(combatant_id: String):
 	# If we're mid‑action, store the ID for later
 	if animation_sequence_running:
-		pending_defeats.append(combatant_id)
+		pending_action_state["defeats"].append(combatant_id)
 		return
-
-	# Otherwise, play immediately
 	_play_defeat_animation(combatant_id)
 	
 	
@@ -462,10 +465,17 @@ func _show_victory(exp_per_hero: Dictionary, total_gold: int):
 				var stat_texts = []
 				for stat_name in stat_changes:
 					var delta = stat_changes[stat_name]
-					# Convert internal key to display abbreviation
 					var abbr = stat_name.replace("_", " ").capitalize()
 					stat_texts.append(abbr + " +" + str(delta))
 				text += " (" + ", ".join(stat_texts) + ")"
+			# New skills
+			var new_skills = data.get("new_skills", [])
+			if new_skills.size() > 0:
+				text += "\n  New skill: "
+				var skill_names = []
+				for s in new_skills:
+					skill_names.append(s["skill_name"])
+				text += ", ".join(skill_names)
 		label.text = text
 		hero_results_container.add_child(label)
 		
@@ -492,6 +502,7 @@ func _on_attack_pressed():
 func _on_defend_pressed():
 	command_menu.visible = false
 	var action_data = { "type": "defend" }
+	EventBus.atb_pause.emit(false)             # ← unpause
 	EventBus.action_selected.emit(active_hero_id, action_data)
 
 func _on_skills_pressed():
@@ -523,6 +534,7 @@ func _on_skill_selected(skill: SkillData):
 	match skill.target_type:
 		"self":
 			action_data["target_ids"] = [active_hero_id]
+			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 
 		"all_enemies":
@@ -531,6 +543,7 @@ func _on_skill_selected(skill: SkillData):
 				if enemy_snapshots[enemy_id]["is_alive"]:
 					ids.append(enemy_id)
 			action_data["target_ids"] = ids
+			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 
 		"all_allies":
@@ -539,6 +552,7 @@ func _on_skill_selected(skill: SkillData):
 				if party_snapshots[hero_id]["is_alive"]:
 					ids.append(hero_id)
 			action_data["target_ids"] = ids
+			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 
 		_:   # single_enemy, single_ally
@@ -571,6 +585,7 @@ func _on_item_selected(item_id: String):
 	match item_data.target_type:
 		"self":
 			action_data["target_ids"] = [active_hero_id]
+			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 		"all_enemies":
 			var ids = []
@@ -578,6 +593,7 @@ func _on_item_selected(item_id: String):
 				if enemy_snapshots[enemy_id]["is_alive"]:
 					ids.append(enemy_id)
 			action_data["target_ids"] = ids
+			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 		"all_allies":
 			var ids = []
@@ -585,6 +601,7 @@ func _on_item_selected(item_id: String):
 				if party_snapshots[hero_id]["is_alive"]:
 					ids.append(hero_id)
 			action_data["target_ids"] = ids
+			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 		_:   # single_enemy or single_ally
 			if item_data.target_type == "single_ally":
@@ -595,6 +612,29 @@ func _on_item_selected(item_id: String):
 # ------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------
+# ------------------------------------------------------------
+# Apply a single snapshot to the UI (HP bars, resource labels)
+# ------------------------------------------------------------
+func _apply_snapshot_resources_ui(id: String, snapshot: Dictionary):
+	"""Update resource labels immediately (MP, Stamina, Ammo)."""
+	if not hero_resource_labels.has(id):
+		return
+	var label = hero_resource_labels[id]
+	if snapshot["max_mp"] > 0:
+		label.text = "MP: " + str(snapshot["current_mp"]) + "/" + str(snapshot["max_mp"])
+	elif snapshot["max_stamina"] > 0:
+		label.text = "SP: " + str(snapshot["current_stamina"]) + "/" + str(snapshot["max_stamina"])
+	elif snapshot["max_ammo"] > 0:
+		label.text = "Ammo: " + str(snapshot["current_ammo"]) + "/" + str(snapshot["max_ammo"])
+
+func _apply_snapshot_hp_ui(id: String, snapshot: Dictionary):
+	"""Update HP labels (deferred until after animations)."""
+	if hero_labels.has(id):
+		hero_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+	elif enemy_labels.has(id):
+		enemy_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+
+
 func _build_intro_message(names: Array) -> String:
 	var count = names.size()
 	if count == 1:

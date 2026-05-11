@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://cvl730nle7wg8"]
+
+[ext_resource type="Script" uid="uid://dftpy8lb1l3wt" path="res://resources/common/effect_data.gd" id="1_wt0e2"]
+[ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="2_h2lgc"]
+
+[sub_resource type="Resource" id="Resource_p3w6q"]
+script = ExtResource("1_wt0e2")
+effect_type = "damage"
+value = 11
+stat_scale = true
+metadata/_custom_type_script = "uid://dftpy8lb1l3wt"
+
+[resource]
+script = ExtResource("2_h2lgc")
+skill_id = "icebolt"
+skill_name = "Icebolt"
+description = "A basic Ice spell."
+effects = Array[ExtResource("1_wt0e2")]([SubResource("Resource_p3w6q")])
+resource_cost = 3
+required_level = 2
+metadata/_custom_type_script = "uid://v8xy4768dbkx"

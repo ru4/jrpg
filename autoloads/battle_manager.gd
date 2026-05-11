@@ -7,6 +7,9 @@ var active_combatant_id: String = ""
 var battle_active: bool = false
 var enemies: Array = []                 # ordered enemy ids
 
+var atb_paused: bool = false
+
+
 @export var atb_base_speed: float = 0.5
 
 func _ready():
@@ -14,7 +17,7 @@ func _ready():
 	EventBus.action_selected.connect(_on_action_selected)
 	EventBus.battle_ended.connect(_on_battle_ended)
 	EventBus.action_animation_complete.connect(_on_action_animation_complete)
-
+	EventBus.atb_pause.connect(_on_atb_pause)
 # ------------------------------------------------------------
 # Snapshot helper
 # ------------------------------------------------------------
@@ -102,7 +105,7 @@ func _on_battle_started(encounter_data: Dictionary):
 # ATB loop
 # ------------------------------------------------------------
 func _process(delta):
-	if not battle_active:
+	if not battle_active or atb_paused:
 		return
 
 	for id in combatants:
@@ -117,7 +120,7 @@ func _process(delta):
 
 		if combatants[id]["is_player"]:
 			EventBus.atb_progress_updated.emit(id, new_progress)
-
+		
 		if new_progress >= 1.0 and id not in turn_queue:
 			turn_queue.append(id)
 
@@ -130,6 +133,10 @@ func _process(delta):
 # ------------------------------------------------------------
 # Turn handling
 # ------------------------------------------------------------
+func _on_atb_pause(paused: bool):
+	atb_paused = paused
+
+
 func _on_action_animation_complete():
 	# Only end the turn if the battle is still active and we have an acting combatant
 	if not battle_active or active_combatant_id == "":
@@ -435,7 +442,8 @@ func _calculate_and_distribute_exp() -> Dictionary:
 			"earned": exp_each,
 			"leveled_up": outcome["leveled_up"],
 			"new_level": outcome["new_level"],
-			"stat_changes": outcome["stat_changes"]
+			"stat_changes": outcome["stat_changes"],
+			"new_skills": outcome["new_skills"]      # ← pass new skills
 		}
 	return result
 	

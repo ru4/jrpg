@@ -20,6 +20,9 @@ func _ready():
 	if players.size() > 0:
 		player = players[0]
 	
+	if one_shot and GameState.interactions_used.get(id, false):
+		used = true
+
 	EventBus.dialogue_started.connect(_on_dialogue_started)
 	EventBus.dialogue_ended.connect(_on_dialogue_ended)
 
@@ -55,6 +58,8 @@ func _process(delta):
 func _activate():
 	if one_shot:
 		used = true
+		GameState.interactions_used[id] = true  
+
 	match interaction_type:
 		"npc":
 			EventBus.dialogue_triggered.emit(dialogue_id)
@@ -77,4 +82,6 @@ func _examine_painting():
 
 func _use_save_point():
 	EventBus.dialogue_triggered.emit(dialogue_id)
+	EventBus.save_requested.emit()
+
 	# Later: emit EventBus.save_requested.emit()

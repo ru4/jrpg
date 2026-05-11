@@ -35,3 +35,10 @@ signal action_animation_complete()
 
 # ATB visual
 signal atb_progress_updated(combatant_id: String, progress: float)
+
+# pause ATB (e.g., for navigating menues)
+signal atb_pause(paused: bool)
+
+
+# save signal for manual saves and auto-saves 
+signal save_requested()

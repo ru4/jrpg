@@ -5,6 +5,9 @@ var player_position: Vector3 = Vector3.ZERO
 
 var party_members: Array[String] = ["sam", "alex", "maya"]
 
+var interactions_used: Dictionary = {}   # id -> bool
+
+
 # Stats for each hero (loaded from .tres files)
 var hero_stats: Dictionary = {}   # id -> CombatantStats
 
@@ -16,11 +19,17 @@ var hero_next_level: Dictionary = {}   # hero_id -> int
 var hero_stamina: Dictionary = {}   # hero_id -> int (Sam)
 var hero_ammo: Dictionary = {}      # hero_id -> int (Alex)
 
+#Save data
+var current_level_path: String = ""
+var spawn_point: String = ""
+var quest_flags: Dictionary = {}
+
 
 
 # item_id -> count
 var inventory: Dictionary = {
 	"potion": 3,
+	"elixir": 5
 	
 }
 
@@ -30,9 +39,14 @@ var item_database: Dictionary = {}
 
 func _ready():
 	# Load all hero stats at game start
-	hero_stats["sam"] = load("res://resources/characters/sam_stats.tres") as CombatantStats
-	hero_stats["alex"] = load("res://resources/characters/alex_stats.tres") as CombatantStats
-	hero_stats["maya"] = load("res://resources/characters/maya_stats.tres") as CombatantStats
+	# Load hero stats (duplicate so original .tres files stay pristine)
+	var base_sam = load("res://resources/characters/sam_stats.tres") as CombatantStats
+	var base_alex = load("res://resources/characters/alex_stats.tres") as CombatantStats
+	var base_maya = load("res://resources/characters/maya_stats.tres") as CombatantStats
+	hero_stats["sam"] = base_sam.duplicate(true)
+	hero_stats["alex"] = base_alex.duplicate(true)
+	hero_stats["maya"] = base_maya.duplicate(true)
+
 
 	# Init progression for each hero
 	for hero_id in party_members:
@@ -69,6 +83,7 @@ func save_position(pos: Vector3):
 
 func _apply_level_up(hero_id: String) -> Dictionary:
 	var stats = hero_stats[hero_id]
+	stats.level += 1 
 	var changes = {}
 	changes["max_hp"] = stats.growth_hp
 	stats.max_hp += stats.growth_hp
@@ -96,29 +111,41 @@ func _apply_level_up(hero_id: String) -> Dictionary:
 # Add EXP to a specific hero – returns true if they leveled up
 func add_exp(hero_id: String, amount: int) -> Dictionary:
 	if not hero_exp.has(hero_id):
-		return { "leveled_up": false, "new_level": 0, "stat_changes": {} }
+		return { "leveled_up": false, "new_level": 0, "stat_changes": {}, "new_skills": [] }
+
+	var old_level = hero_level[hero_id]          # remember old level
 	hero_exp[hero_id] += amount
 	var leveled = false
 	var total_changes = {}
+
 	while hero_exp[hero_id] >= hero_next_level[hero_id]:
 		hero_exp[hero_id] -= hero_next_level[hero_id]
 		hero_level[hero_id] += 1
 		hero_next_level[hero_id] = int(hero_next_level[hero_id] * 1.5)
 		var changes = _apply_level_up(hero_id)
-		# Merge changes (if multiple levels happen at once, sum them)
 		for key in changes:
-			if key in total_changes:
-				total_changes[key] += changes[key]
-			else:
-				total_changes[key] = changes[key]
+			if key in total_changes: total_changes[key] += changes[key]
+			else: total_changes[key] = changes[key]
 		leveled = true
+
+	var new_level = hero_level[hero_id]
+	var new_skills = []
+	if leveled and new_level > old_level:
+		# Find all skills with required_level between old_level+1 and new_level
+		var stats = hero_stats[hero_id]
+		for skill in stats.skills:
+			if skill.required_level > old_level and skill.required_level <= new_level:
+				new_skills.append({
+					"skill_id": skill.skill_id,
+					"skill_name": skill.skill_name
+				})
+
 	return {
 		"leveled_up": leveled,
-		"new_level": hero_level[hero_id],
-		"stat_changes": total_changes
+		"new_level": new_level,
+		"stat_changes": total_changes,
+		"new_skills": new_skills
 	}
-
-
 	
 	
 func get_all_hero_ids() -> Array:
@@ -155,3 +182,36 @@ func get_available_skills(hero_id: String) -> Array[SkillData]:
 					continue
 		skills.append(skill)
 	return skills
+
+
+
+func reset_to_defaults() -> void:
+	# Reset party
+	party_members = ["sam", "alex", "maya"]
+	hero_level.clear()
+	hero_exp.clear()
+	hero_next_level.clear()
+	hero_stats.clear()
+	inventory = { "potion": 3, "antidote": 1 }
+
+	# Reload base stats (duplicated)
+	hero_stats["sam"] = load("res://resources/characters/hero_sam.tres").duplicate(true)
+	hero_stats["alex"] = load("res://resources/characters/hero_alex.tres").duplicate(true)
+	hero_stats["maya"] = load("res://resources/characters/hero_maya.tres").duplicate(true)
+
+	hero_level["sam"] = 1
+	hero_exp["sam"] = 0
+	hero_next_level["sam"] = hero_stats["sam"].exp_to_next
+	hero_level["alex"] = 1
+	hero_exp["alex"] = 0
+	hero_next_level["alex"] = hero_stats["alex"].exp_to_next
+	hero_level["maya"] = 1
+	hero_exp["maya"] = 0
+	hero_next_level["maya"] = hero_stats["maya"].exp_to_next
+
+	# World state
+	current_level_path = ""
+	player_position = Vector3.ZERO
+	spawn_point = "PlayerSpawn"
+	interactions_used.clear()
+	quest_flags.clear()
