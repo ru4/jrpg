@@ -123,15 +123,8 @@ func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -
 		var model_scene = snap.get("model", null)
 		var model_root: Node3D
 
-		if model_scene:
-			model_root = model_scene.instantiate()
-		else:
-			model_root = Node3D.new()
-			var mesh = MeshInstance3D.new()
-			mesh.mesh = BoxMesh.new()
-			mesh.mesh.material = StandardMaterial3D.new()
-			mesh.mesh.material.albedo_color = Color.GREEN if is_player else Color.RED
-			model_root.add_child(mesh)
+		model_root = model_scene.instantiate()
+	
 
 		var animation_event_trigger = model_root.get_node_or_null("AnimationEventTrigger") as AnimationEventTrigger
 		if animation_event_trigger:
@@ -141,6 +134,11 @@ func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -
 		parent.add_child(model_root)
 		combatant_models[id] = model_root
 
+		# Swap mesh if an override PackedScene exists
+		_apply_outfit_override(model_root, snap)
+		# else no override – use the default model
+
+
 		var anim = model_root.get_node_or_null("AnimationPlayer")
 		if not anim:
 			anim = model_root.find_child("AnimationPlayer", true, false)
@@ -149,6 +147,24 @@ func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -
 			if anim.has_animation("idle"):
 				anim.play("idle")
 		i += 1
+
+
+## If the snapshot specifies an outfit scene, replace the body mesh on the model.
+func _apply_outfit_override(model_root: Node3D, snapshot: Dictionary) -> void:
+	var outfit_scene: PackedScene = snapshot.get("outfit", null)
+	if not outfit_scene:
+		return
+
+	var temp_instance = outfit_scene.instantiate()
+	var old_body = model_root.get_node_or_null("Armature/Skeleton3D/BodyMesh") as MeshInstance3D
+	var new_body = temp_instance.get_node_or_null("Armature/Skeleton3D/BodyMesh") as MeshInstance3D
+
+	if old_body and new_body:
+		old_body.mesh = new_body.mesh
+	else:
+		push_warning("Outfit swap failed for %s (old_mesh=%s, new_mesh=%s)" % [snapshot["id"], old_body, new_body])
+
+	temp_instance.queue_free()
 
 # ------------------------------------------------------------
 # UI builders
@@ -379,9 +395,7 @@ func _on_attack_hit():
 	
 	# Play hit animations on all targets
 	var target_ids = pending_action_state.get("target_ids", [])
-	print("Attack hit event triggered for targets: " + str(target_ids))
 	for tid in target_ids:
-		print("Playing hit animation for target: " + tid)
 		_play_animation(tid, "hit2")
 	# Sound is already played by the trigger
 	

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://0jxybpkja67h"]
 
 [ext_resource type="Script" uid="uid://dwc0nmf5vc1qs" path="res://scripts/components/movement/player_character.gd" id="1_bderl"]
-[ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/sam/sam.glb" id="2_kl2it"]
+[ext_resource type="PackedScene" uid="uid://bwonmtolp0dvy" path="res://assets/characters/models/sam/sam_animated.tscn" id="2_kl2it"]
 [ext_resource type="Script" uid="uid://bxk2opbk1l1m7" path="res://scripts/components/animation/character_animation_controller.gd" id="3_kl2it"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bderl"]
@@ -33,7 +33,7 @@ node_connections = [&"output", 0, &"Locomotion"]
 [node name="PlayerCharacter" type="CharacterBody3D" unique_id=1874916136]
 script = ExtResource("1_bderl")
 
-[node name="sam" parent="." unique_id=1965252142 instance=ExtResource("2_kl2it")]
+[node name="sam" parent="." unique_id=1791595031 instance=ExtResource("2_kl2it")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1920667454]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 1, 0)

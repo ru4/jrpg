@@ -41,7 +41,7 @@ _subresources={
 "animations": {
 "attack1": {
 "save_to_file/enabled": true,
-"save_to_file/fallback_path": "res://assets/enemies/models/solider1/attack1.tres",
+"save_to_file/fallback_path": "res://assets/enemies/models/solider1/animations/attack1.tres",
 "save_to_file/keep_custom_tracks": true,
 "save_to_file/path": "uid://difiirpwovdpr",
 "settings/loop_mode": 0,
@@ -2097,7 +2097,7 @@ _subresources={
 },
 "hit2": {
 "save_to_file/enabled": true,
-"save_to_file/fallback_path": "res://assets/enemies/models/solider1/hit2.tres",
+"save_to_file/fallback_path": "res://assets/enemies/models/solider1/animations/hit2.tres",
 "save_to_file/keep_custom_tracks": true,
 "save_to_file/path": "uid://cx2ey6cvn7mx1",
 "settings/loop_mode": 0,

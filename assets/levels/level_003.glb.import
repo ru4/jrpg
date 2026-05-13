@@ -39,6 +39,9 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "nodes": {
+"PATH:Marker_PlayerSpawn": {
+"node/node_type": "Marker3D"
+},
 "PATH:Plane": {
 "generate/physics": true
 }

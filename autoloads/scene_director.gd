@@ -7,6 +7,9 @@ const BATTLE_SCENE = preload("res://scenes/battle/battle_scene.tscn")
 var current_screen: Node = null
 var pending_level_data: LevelData = null   # remember what level to reload after battle
 
+var pending_spawn_name: String = "PlayerSpawn"
+var restore_player_position: bool = false
+
 
 func _ready():
 	EventBus.battle_ended.connect(_on_battle_ended)
@@ -23,42 +26,40 @@ func load_main_menu() -> void:
 	current_screen = menu
 
 func start_new_game() -> void:
-	var first_level = load("res://resources/levels/level_002.tres") as LevelData
-	load_exploration(first_level)
+	restore_player_position = false
+	var first_level = load("res://resources/levels/level_003.tres") as LevelData
+	load_exploration(first_level, "Marker_PlayerSpawn")
 
 func continue_game() -> void:
 	if GameState.current_level_path == "":
 		start_new_game()
 		return
 	var level_data = load(GameState.current_level_path) as LevelData
+	restore_player_position = true 
 	level_data.spawn_point = GameState.spawn_point
-	load_exploration(level_data)
+	load_exploration(level_data, GameState.last_spawn_name)
 
 
-func load_exploration(level_data: LevelData) -> void:
+
+func load_exploration(level_data: LevelData, spawn_name: String = "PlayerSpawn") -> void:
 	pending_level_data = level_data
+	pending_spawn_name = spawn_name #remember spawn for after battle
+	GameState.current_level_path = level_data.resource_path
 
-	# Store current level info in GameState for saving
-	if level_data:
-		GameState.current_level_path = level_data.resource_path
-		GameState.spawn_point = level_data.spawn_point if level_data.spawn_point != "" else "PlayerSpawn"
-	else:
-		push_error("SceneDirector.load_exploration called with null LevelData")
-		return
-
-	# --- Music ---
 	if level_data.music_area != "":
 		MusicManager.play_area_music(level_data.music_area)
-
 
 	await TransitionManager.fade_to_black()
 	_clear_screen()
 	var level = EXPLORATION_SCENE.instantiate()
-	level.pending_data = level_data          # your existing pattern
+	level.pending_data = level_data
+	level.restore_player_position = restore_player_position
+	level.pending_spawn_name = spawn_name   # ← pass spawn to level
 	get_tree().root.add_child(level)
 	current_screen = level
 	await TransitionManager.fade_clear()
-
+	
+		
 func load_battle(encounter_data: Dictionary) -> void:
 	MusicManager.play_battle_music()
 	await TransitionManager.fade_to_black()
@@ -72,9 +73,22 @@ func return_to_exploration() -> void:
 	MusicManager.resume_area_music()
 	
 	if pending_level_data:
-		load_exploration(pending_level_data)
+		restore_player_position = true   
+		load_exploration(pending_level_data, pending_spawn_name)   # ← use remembered spawn
+
+var previous_level_path: String = ""
+var previous_spawn_point: String = ""
 
 
+
+func load_level_from_path(level_path: String, spawn_name: String = "PlayerSpawn") -> void:
+	restore_player_position = false
+	var level_data = load(level_path) as LevelData
+	if level_data:
+		load_exploration(level_data, spawn_name)   # already sets pending_spawn_name
+
+
+		
 # --- Internal ---
 func _clear_screen() -> void:
 	if current_screen:

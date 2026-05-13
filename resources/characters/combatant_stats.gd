@@ -38,6 +38,10 @@ extends Resource
 @export var skills: Array[SkillData] = []   # SkillData resources (placeholder for now)
 
 # ---------- Visual ----------
+
+#the MeshInstance3D in the original model and replace its mesh with the one specified here. This allows us to have a single model for all combatants and just swap out the mesh for different characters.
+@export var outfit: PackedScene = null # Path to the mesh resource (e.g., .glb or .tscn) to be loaded at runtime
+
 @export var model: PackedScene       # 3D model (.glb/.tscn)
 
 

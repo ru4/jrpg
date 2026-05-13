@@ -32,6 +32,7 @@ func _snapshot(id: String) -> Dictionary:
 		"is_player": c["is_player"],
 		"is_alive": c["is_alive"],
 		"model": st.model,
+		"outfit": st.outfit,
 		
 		# Resource values (all four fields, but only the relevant ones will be shown)
 		"current_mp": c.get("mp", 0),

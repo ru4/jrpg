@@ -6,17 +6,13 @@ const ROUTINE_SCRIPT   = preload("res://scripts/components/interaction/routine.g
 
 func setup(interactions: Array, parent_viewport: SubViewport) -> void:
 	for entry in interactions:
-		# 1. Create the Interactable
+		var data = entry as InteractionData
 		var obj = INTERACTABLE_SCENE.instantiate()
-		obj.position          = entry["position"]
-		obj.interaction_type  = entry["type"]
-		obj.id                = entry.get("id", "")
-		obj.dialogue_id       = entry.get("dialogue_id", "")
-		obj.one_shot          = entry.get("one_shot", true)
+		obj.data = data   
+		obj.position = data.position                   
 		parent_viewport.add_child(obj)
 
-		# 2. Attach a Routine node if requested
-		if entry.get("has_routine", false):
+		if data.has_routine:
 			var routine_node = Node.new()
 			routine_node.name = "Routine"
 			routine_node.set_script(ROUTINE_SCRIPT)

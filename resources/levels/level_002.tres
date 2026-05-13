@@ -4,6 +4,17 @@
 [ext_resource type="Texture2D" uid="uid://dibjgmm4fsgmr" path="res://assets/backgrounds/level_002.png" id="1_h3vek"]
 [ext_resource type="PackedScene" uid="uid://dbbxiv5u4jsr7" path="res://assets/levels/level_002.glb" id="2_0t4c6"]
 [ext_resource type="Texture2D" uid="uid://bkfmlq7smtwd0" path="res://assets/backgrounds/level_002_fg.png" id="2_agoxe"]
+[ext_resource type="Script" uid="uid://bx1b2p4qv3qt4" path="res://resources/levels/interaction_data.gd" id="3_agoxe"]
+
+[sub_resource type="Resource" id="Resource_rvm34"]
+script = ExtResource("3_agoxe")
+position = Vector3(5, 0, -10)
+type = "level_exit"
+id = "exit_to_university_reception"
+one_shot = false
+target_level_path = "uid://bun4llg5v8a3f"
+target_spawn_point = "Marker_PlayerSpawn"
+metadata/_custom_type_script = "uid://bx1b2p4qv3qt4"
 
 [resource]
 script = ExtResource("1_8si7w")
@@ -11,9 +22,9 @@ level_glb = ExtResource("2_0t4c6")
 background = ExtResource("1_h3vek")
 foreground_far = ExtResource("2_agoxe")
 depth_cutoff = -20.77
+interactions = Array[ExtResource("3_agoxe")]([SubResource("Resource_rvm34")])
 encounter_chance = 0.2
 encounter_step_distance = 5.0
-spawn_point = "Marker_PlayerSpawn"
 enemy_pool = Array[Array]([["slime", "slime"]])
 music_area = "university"
 metadata/_custom_type_script = "uid://dpqgtjfpq48cw"

@@ -3,10 +3,22 @@
 [ext_resource type="Script" uid="uid://dpqgtjfpq48cw" path="res://resources/levels/level_data.gd" id="1_fchxy"]
 [ext_resource type="Texture2D" uid="uid://b8mcrvc4afbjd" path="res://assets/backgrounds/level_003.png" id="1_yheay"]
 [ext_resource type="PackedScene" uid="uid://duhk7gsgfi5m7" path="res://assets/levels/level_003.glb" id="2_1anql"]
+[ext_resource type="Script" uid="uid://bx1b2p4qv3qt4" path="res://resources/levels/interaction_data.gd" id="2_8rrd2"]
+
+[sub_resource type="Resource" id="Resource_re1ml"]
+script = ExtResource("2_8rrd2")
+position = Vector3(0, 0, -5)
+type = "level_exit"
+id = "exit_to_university_atrium"
+one_shot = false
+target_level_path = "uid://c6p18jfyjlkey"
+target_spawn_point = "Marker_PlayerSpawn"
+metadata/_custom_type_script = "uid://bx1b2p4qv3qt4"
 
 [resource]
 script = ExtResource("1_fchxy")
 level_glb = ExtResource("2_1anql")
 background = ExtResource("1_yheay")
-spawn_point = "Marker_PlayerSpawn"
+interactions = Array[ExtResource("2_8rrd2")]([SubResource("Resource_re1ml")])
+music_area = "university"
 metadata/_custom_type_script = "uid://dpqgtjfpq48cw"

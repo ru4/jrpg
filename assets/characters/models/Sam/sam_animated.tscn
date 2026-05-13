@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/sam/sam.glb" id="1_4d7hp"]
 [ext_resource type="Script" uid="uid://ct5kplgqmghyv" path="res://scripts/components/animation/animation_event_trigger.gd" id="2_036po"]
 
-[node name="sam" unique_id=1791595031 instance=ExtResource("1_4d7hp")]
+[node name="sam" unique_id=108671742 instance=ExtResource("1_4d7hp")]
 
 [node name="AnimationEventTrigger" type="Node" parent="." index="2" unique_id=98444820]
 script = ExtResource("2_036po")

@@ -21,10 +21,9 @@ var hero_ammo: Dictionary = {}      # hero_id -> int (Alex)
 
 #Save data
 var current_level_path: String = ""
-var spawn_point: String = ""
 var quest_flags: Dictionary = {}
 
-
+var last_spawn_name: String = "PlayerSpawn"
 
 # item_id -> count
 var inventory: Dictionary = {
@@ -212,6 +211,12 @@ func reset_to_defaults() -> void:
 	# World state
 	current_level_path = ""
 	player_position = Vector3.ZERO
-	spawn_point = "PlayerSpawn"
 	interactions_used.clear()
 	quest_flags.clear()
+
+
+func is_interaction_used(interaction_id: String) -> bool:
+	return interactions_used.get(interaction_id, false)
+
+func set_interaction_used(interaction_id: String, state: bool) -> void:
+	interactions_used[interaction_id] = state

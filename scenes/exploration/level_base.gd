@@ -9,6 +9,8 @@ extends Node2D
 
 
 var depth_cutoff: float
+var pending_spawn_name: String = "PlayerSpawn"
+var restore_player_position: bool = false
 
 @onready var viewport: SubViewport = $ViewportContainer/Viewport3D
 
@@ -69,27 +71,21 @@ func setup(data: LevelData) -> void:
 		push_error("No walkable StaticBody3D found in level .glb")
 
 	# 5. Player spawn point (optional marker inside .glb)
-	# --- Player spawn point (from LevelData, falls back to "PlayerSpawn") ---
-	var spawn_name = data.spawn_point if data.spawn_point != "" else "PlayerSpawn"
-	var spawn_node = level_instance.get_node_or_null(spawn_name) as Node3D
-
-	# If the specified spawn doesn't exist, try the default "PlayerSpawn"
-	if not spawn_node and spawn_name != "PlayerSpawn":
-		spawn_node = level_instance.get_node_or_null("PlayerSpawn") as Node3D
-
-	# Last resort: pick any node whose name starts with "PlayerSpawn"
+	var spawn_node = level_instance.get_node_or_null(pending_spawn_name) as Node3D
 	if not spawn_node:
-		for child in level_instance.get_children():
-			if child.name.begins_with("PlayerSpawn"):
-				spawn_node = child as Node3D
-				break
+		return
 
-	var spawn_transform = spawn_node.global_transform if spawn_node else Transform3D.IDENTITY
-
-	# 6. Instantiate the player character
+	var spawn_transform = spawn_node.global_transform
 	player = preload("res://scenes/exploration/player_character.tscn").instantiate()
 	viewport.add_child(player)
 	player.global_transform = spawn_transform
+	GameState.last_spawn_name = pending_spawn_name
+
+	if restore_player_position and GameState.player_position != Vector3.ZERO:
+		player.global_transform.origin = GameState.player_position
+	else:
+		# Ensure the saved position reflects the spawn point
+		GameState.player_position = spawn_transform.origin
 
 	# 7. Build constraint (raycast against the walk mesh)
 	var constraint = func(pos: Vector3, prev: Vector3) -> Vector3:
@@ -118,10 +114,6 @@ func setup(data: LevelData) -> void:
 		interaction_spawner.setup(data.interactions, viewport)
 	
 
-	# 12. Restore player position (e.g., after battle)
-	if GameState.player_position != Vector3.ZERO:
-		player.global_transform.origin = GameState.player_position
-		
 	
 func _process(_delta):
 	#if player:
