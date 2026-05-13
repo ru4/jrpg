@@ -10,7 +10,7 @@ extends Resource
 
 @export var current_level_path: String = ""      # e.g. "res://resources/levels/level_01.tres"
 @export var player_position: Vector3 = Vector3.ZERO
-@export var spawn_point: String = ""             # e.g. "PlayerSpawn_LeftDoor"
+@export var last_spawn_name: String = "PlayerSpawn"  # ← add
 
 @export var interactions_used: Dictionary = {}   # id -> bool
 @export var quest_flags: Dictionary = {}          # flag_name -> value

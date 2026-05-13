@@ -36,7 +36,6 @@ func continue_game() -> void:
 		return
 	var level_data = load(GameState.current_level_path) as LevelData
 	restore_player_position = true 
-	level_data.spawn_point = GameState.spawn_point
 	load_exploration(level_data, GameState.last_spawn_name)
 
 

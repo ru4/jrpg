@@ -16,13 +16,29 @@ target_level_path = "uid://bun4llg5v8a3f"
 target_spawn_point = "Marker_PlayerSpawn"
 metadata/_custom_type_script = "uid://bx1b2p4qv3qt4"
 
+[sub_resource type="Resource" id="Resource_agoxe"]
+script = ExtResource("3_agoxe")
+position = Vector3(0, 0, -5)
+type = "save_point"
+id = "save_point1"
+dialogue_id = "save_point"
+one_shot = false
+metadata/_custom_type_script = "uid://bx1b2p4qv3qt4"
+
+[sub_resource type="Resource" id="Resource_t8ctx"]
+script = ExtResource("3_agoxe")
+position = Vector3(0, 0, -12)
+id = "greeting1"
+dialogue_id = "greeting"
+metadata/_custom_type_script = "uid://bx1b2p4qv3qt4"
+
 [resource]
 script = ExtResource("1_8si7w")
 level_glb = ExtResource("2_0t4c6")
 background = ExtResource("1_h3vek")
 foreground_far = ExtResource("2_agoxe")
 depth_cutoff = -20.77
-interactions = Array[ExtResource("3_agoxe")]([SubResource("Resource_rvm34")])
+interactions = Array[ExtResource("3_agoxe")]([SubResource("Resource_rvm34"), SubResource("Resource_agoxe"), SubResource("Resource_t8ctx")])
 encounter_chance = 0.2
 encounter_step_distance = 5.0
 enemy_pool = Array[Array]([["slime", "slime"]])
