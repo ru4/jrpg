@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MusicLibrary" format=3 uid="uid://brx4hd7pd7fpf"]
+
+[ext_resource type="AudioStream" uid="uid://dl6gissar60i1" path="res://assets/audio/music/Crystal Vanguard.mp3" id="1_b3h1k"]
+[ext_resource type="AudioStream" uid="uid://cr3vrp8ij4deb" path="res://assets/audio/music/Ivory Quad.mp3" id="1_d8xe7"]
+[ext_resource type="Script" uid="uid://bsmtn2n65iqp5" path="res://resources/audio/music_library.gd" id="1_vjage"]
+
+[resource]
+script = ExtResource("1_vjage")
+area_tracks = Dictionary[String, AudioStream]({
+"university": ExtResource("1_d8xe7")
+})
+battle_music = ExtResource("1_b3h1k")
+metadata/_custom_type_script = "uid://bsmtn2n65iqp5"

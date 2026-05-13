@@ -46,6 +46,11 @@ func load_exploration(level_data: LevelData) -> void:
 		push_error("SceneDirector.load_exploration called with null LevelData")
 		return
 
+	# --- Music ---
+	if level_data.music_area != "":
+		MusicManager.play_area_music(level_data.music_area)
+
+
 	await TransitionManager.fade_to_black()
 	_clear_screen()
 	var level = EXPLORATION_SCENE.instantiate()
@@ -55,6 +60,7 @@ func load_exploration(level_data: LevelData) -> void:
 	await TransitionManager.fade_clear()
 
 func load_battle(encounter_data: Dictionary) -> void:
+	MusicManager.play_battle_music()
 	await TransitionManager.fade_to_black()
 	_clear_screen()
 	var battle = BATTLE_SCENE.instantiate()
@@ -63,6 +69,8 @@ func load_battle(encounter_data: Dictionary) -> void:
 	await TransitionManager.fade_clear()
 
 func return_to_exploration() -> void:
+	MusicManager.resume_area_music()
+	
 	if pending_level_data:
 		load_exploration(pending_level_data)
 

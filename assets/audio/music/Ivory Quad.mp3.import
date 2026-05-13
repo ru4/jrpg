@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cr3vrp8ij4deb"
+path="res://.godot/imported/Ivory Quad.mp3-4ce51af2301fcf0c502df2d6372eb500.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/Ivory Quad.mp3"
+dest_files=["res://.godot/imported/Ivory Quad.mp3-4ce51af2301fcf0c502df2d6372eb500.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

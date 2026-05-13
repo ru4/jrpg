@@ -16,7 +16,7 @@ func _ready():
 	EventBus.battle_started.connect(_on_battle_started)
 	EventBus.action_selected.connect(_on_action_selected)
 	EventBus.battle_ended.connect(_on_battle_ended)
-	EventBus.action_animation_complete.connect(_on_action_animation_complete)
+	EventBus.action_sequence_complete.connect(_on_action_sequence_complete)
 	EventBus.atb_pause.connect(_on_atb_pause)
 # ------------------------------------------------------------
 # Snapshot helper
@@ -137,7 +137,7 @@ func _on_atb_pause(paused: bool):
 	atb_paused = paused
 
 
-func _on_action_animation_complete():
+func _on_action_sequence_complete():
 	# Only end the turn if the battle is still active and we have an acting combatant
 	if not battle_active or active_combatant_id == "":
 		return
@@ -156,7 +156,6 @@ func _start_turn(combatant_id: String):
 			_enemy_turn(combatant_id)
 
 func _player_turn(hero_id: String):
-	EventBus.battle_event.emit({ "type": "turn", "hero_id": hero_id })
 	EventBus.player_turn_ready.emit(
 		_snapshot(hero_id),
 		_get_alive_snapshots(enemies),
@@ -278,7 +277,7 @@ func _action_attack(attacker_id: String, defender_id: String):
 	var atk = combatants[attacker_id]["stats"]
 	var def = combatants[defender_id]["stats"]
 	var damage = max(1, atk.attack - def.defense / 2)
-	_apply_damage(attacker_id, defender_id, damage)
+	_apply_damage(defender_id, damage)
 
 func _action_defend(user_id: String):
 	combatants[user_id]["defending"] = true
@@ -323,14 +322,14 @@ func _action_skill(user_id: String, skill_id: String, target_ids: Array):
 	EventBus.combatant_snapshot_updated.emit(_snapshot(user_id))
 	
 	
-func _apply_damage(attacker_id: String, defender_id: String, damage: int):
+func _apply_damage(defender_id: String, damage: int):
 	
 	if combatants[defender_id].get("defending", false):
 		damage = max(1, damage / 2)
 	var def = combatants[defender_id]["stats"]
 	def.current_hp -= damage
 
-	EventBus.damage_dealt.emit(attacker_id, defender_id, damage)
+	EventBus.damage_dealt.emit(defender_id, damage)
 	EventBus.combatant_snapshot_updated.emit(_snapshot(defender_id))
 
 	if def.current_hp <= 0:
@@ -361,7 +360,7 @@ func _apply_effect(user_id: String, target_id: String, effect: EffectData):
 	match effect.effect_type:
 		"damage":
 			var dmg = max(1, value - target.magic_defense / 2)
-			_apply_damage(user_id, target_id, dmg)
+			_apply_damage(target_id, dmg)
 		"heal_hp":
 			target.current_hp = min(target.current_hp + value, target.max_hp)
 			EventBus.combatant_snapshot_updated.emit(_snapshot(target_id))

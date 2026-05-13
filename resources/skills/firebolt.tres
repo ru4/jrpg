@@ -17,4 +17,5 @@ skill_name = "Firebolt"
 description = "A basic fire spell."
 effects = Array[ExtResource("1_1ol63")]([SubResource("Resource_p3w6q")])
 resource_cost = 3
+target_type = "all_enemies"
 metadata/_custom_type_script = "uid://v8xy4768dbkx"

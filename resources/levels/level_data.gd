@@ -39,3 +39,5 @@ extends Resource
 
 # Optional: music track, ambience, etc.
 # @export var background_music: AudioStream
+
+@export var music_area: String = ""            # e.g. "town", "forest"

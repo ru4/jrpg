@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundLibrary" format=3 uid="uid://dlw08ojdvloqg"]
+
+[ext_resource type="Script" uid="uid://dio2wnb2yipvr" path="res://resources/sfx/sound_library.gd" id="1_o5hsf"]
+[ext_resource type="AudioStream" uid="uid://cococc5ehhuvh" path="res://assets/audio/sfx/magic_clash.mp3" id="1_pgrw3"]
+[ext_resource type="AudioStream" uid="uid://pg5okkcmbh5b" path="res://assets/audio/sfx/click.mp3" id="2_0qtmf"]
+[ext_resource type="AudioStream" uid="uid://cphy166bpmya0" path="res://assets/audio/sfx/menu_open.mp3" id="3_0qtmf"]
+
+[resource]
+script = ExtResource("1_o5hsf")
+attack_sound = ExtResource("1_pgrw3")
+menu_click = ExtResource("2_0qtmf")
+menu_open = ExtResource("3_0qtmf")
+metadata/_custom_type_script = "uid://dio2wnb2yipvr"

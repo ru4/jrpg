@@ -15,6 +15,11 @@ run/main_scene="uid://4ojrjawjnohl"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/default_bus_layout="uid://ccp4tj6kdx6vw"
+driver/output_latency=5
+
 [autoload]
 
 EventBus="*uid://dus4nikn78t5k"
@@ -24,6 +29,8 @@ TransitionManager="*uid://b3qcnx6fispe"
 BattleManager="*uid://cjgq68t8f4wio"
 SceneDirector="*uid://b3g1t8f75ywwa"
 SaveManager="*uid://csxu1v1jtsaac"
+MusicManager="*uid://da0ov2upgtchg"
+SFXManager="*uid://crnao6rl7krbv"
 
 [display]
 

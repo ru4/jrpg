@@ -15,4 +15,5 @@ encounter_chance = 0.2
 encounter_step_distance = 5.0
 spawn_point = "Marker_PlayerSpawn"
 enemy_pool = Array[Array]([["slime", "slime"]])
+music_area = "university"
 metadata/_custom_type_script = "uid://dpqgtjfpq48cw"

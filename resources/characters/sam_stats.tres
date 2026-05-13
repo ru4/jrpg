@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://bprvrbkfdvdvy"]
 
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_61upi"]
-[ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/sam/sam.glb" id="1_qofdd"]
+[ext_resource type="PackedScene" uid="uid://bwonmtolp0dvy" path="res://assets/characters/models/sam/sam_animated.tscn" id="1_yd2k1"]
 [ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="3_osfg4"]
 
 [resource]
@@ -9,7 +9,7 @@ script = ExtResource("1_61upi")
 name = "Sam"
 max_hp = 45
 current_hp = 45
-speed = 8
+speed = 7
 attack = 7
 defense = 3
 max_mp = 10
@@ -21,7 +21,7 @@ current_ammo = null
 exp_yield = 0
 gold_yield = 0
 exp_to_next = 44
-model = ExtResource("1_qofdd")
+model = ExtResource("1_yd2k1")
 growth_hp = 8
 growth_attack = 4
 growth_defense = 3

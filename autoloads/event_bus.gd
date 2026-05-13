@@ -18,7 +18,7 @@ signal player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary, skills:
 signal action_selected(combatant_id: String, action_data: Dictionary)
 # action_data: { "type": "attack"/"defend"/"item"/"skill", "target_id": ..., "skill_id": ..., "item_id": ... }
 
-signal damage_dealt(attacker_id: String, target_id: String, amount: int)
+signal damage_dealt(target_id: String, amount: int)
 
 signal combatant_snapshot_updated(snapshot: Dictionary)
 signal combatant_defeated(combatant_id: String)
@@ -31,7 +31,7 @@ signal battle_event(meta: Dictionary)
 # meta.type: "turn", "action", "notification", etc.
 
 # Animation sequencing
-signal action_animation_complete()
+signal action_sequence_complete()
 
 # ATB visual
 signal atb_progress_updated(combatant_id: String, progress: float)

@@ -192,12 +192,12 @@ func reset_to_defaults() -> void:
 	hero_exp.clear()
 	hero_next_level.clear()
 	hero_stats.clear()
-	inventory = { "potion": 3, "antidote": 1 }
+	inventory = { "potion": 3 }
 
 	# Reload base stats (duplicated)
-	hero_stats["sam"] = load("res://resources/characters/hero_sam.tres").duplicate(true)
-	hero_stats["alex"] = load("res://resources/characters/hero_alex.tres").duplicate(true)
-	hero_stats["maya"] = load("res://resources/characters/hero_maya.tres").duplicate(true)
+	hero_stats["sam"] = load("res://resources/characters/sam_stats.tres").duplicate(true)
+	hero_stats["alex"] = load("res://resources/characters/alex_stats.tres").duplicate(true)
+	hero_stats["maya"] = load("res://resources/characters/maya_stats.tres").duplicate(true)
 
 	hero_level["sam"] = 1
 	hero_exp["sam"] = 0

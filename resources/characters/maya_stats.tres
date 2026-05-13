@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://dlc1vyag8bbw"]
 
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_61upi"]
-[ext_resource type="PackedScene" uid="uid://wqp6sqpoli6x" path="res://assets/characters/models/sam/sam.glb" id="1_u5oq2"]
+[ext_resource type="PackedScene" uid="uid://bwonmtolp0dvy" path="res://assets/characters/models/sam/sam_animated.tscn" id="1_ric10"]
 [ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="3_g1gco"]
 [ext_resource type="Resource" uid="uid://dkjok0l7hwqw5" path="res://resources/skills/firebolt.tres" id="4_cbybn"]
 [ext_resource type="Resource" uid="uid://cvl730nle7wg8" path="res://resources/skills/icebolt.tres" id="5_ric10"]
@@ -24,7 +24,7 @@ exp_yield = 0
 gold_yield = 0
 exp_to_next = 4
 skills = Array[ExtResource("3_g1gco")]([ExtResource("4_cbybn"), ExtResource("5_ric10")])
-model = ExtResource("1_u5oq2")
+model = ExtResource("1_ric10")
 growth_hp = 5
 growth_mp = 5
 growth_attack = 1

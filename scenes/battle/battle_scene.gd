@@ -44,9 +44,9 @@ extends Node3D
 # Internal state
 # ------------------------------------------------------------
 var pending_action_state: Dictionary = {
-    "damages": {},          # target_id -> total damage
-    "defeats": [],          # combatant IDs that died
-    "snapshots": {}         # id -> snapshot
+	"damages": {},          # target_id -> total damage
+	"defeats": [],          # combatant IDs that died
+	"snapshots": {}         # id -> snapshot
 }
 
 var party_snapshots: Dictionary = {}          # id -> snapshot
@@ -132,6 +132,10 @@ func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -
 			mesh.mesh.material = StandardMaterial3D.new()
 			mesh.mesh.material.albedo_color = Color.GREEN if is_player else Color.RED
 			model_root.add_child(mesh)
+
+		var animation_event_trigger = model_root.get_node_or_null("AnimationEventTrigger") as AnimationEventTrigger
+		if animation_event_trigger:
+			animation_event_trigger.attack_hit.connect( _on_attack_hit)
 
 		model_root.position = Vector3(start_offset + i * offset_step, 0, 0)
 		parent.add_child(model_root)
@@ -236,6 +240,7 @@ func _open_target_menu(target_type: int, action_data: Dictionary):
 			if not snap["is_alive"]:
 				continue
 			var btn = Button.new()
+			btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 			btn.text = snap["name"]
 			btn.pressed.connect(func(): _on_target_selected(hero_id, action_data))
 			ally_targets.add_child(btn)
@@ -246,16 +251,19 @@ func _open_target_menu(target_type: int, action_data: Dictionary):
 			if not snap["is_alive"]:
 				continue
 			var btn = Button.new()
+			btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 			btn.text = snap["name"]
 			btn.pressed.connect(func(): _on_target_selected(enemy_id, action_data))
 			enemy_targets.add_child(btn)
 
 func _on_target_selected(target_id: String, action_data: Dictionary):
+	SFXManager.play_menu_click()
 	target_menu.visible = false
-	action_data["target_ids"] = [target_id]      # always an array now
+	action_data["target_ids"] = [target_id]
+
 	EventBus.atb_pause.emit(false)
 	EventBus.action_selected.emit(active_hero_id, action_data)
-	
+
 # ------------------------------------------------------------
 # Battle event handler (replaces old _on_battle_message)
 # ------------------------------------------------------------
@@ -270,17 +278,6 @@ func _on_battle_event(meta: Dictionary):
 			var text = _build_action_text(meta)
 			_start_action_sequence(text, meta)
 
-		"turn":
-			var hero_id = meta.get("hero_id", "")
-			if hero_id != "":
-				message_label.text = _get_display_name(hero_id) + "'s turn!"
-			else:
-				message_label.text = "Choose action"
-			command_menu.visible = true
-			target_menu.visible = false
-			skill_menu.visible = false
-			item_menu.visible = false
-			EventBus.atb_pause.emit(true)
 
 		"intro":
 			var ids = meta["enemy_ids"]
@@ -305,11 +302,14 @@ func _start_action_sequence(message: String, meta: Dictionary):
 	pending_action_state["defeats"].clear()
 	pending_action_state["snapshots"].clear()
 
+	# Store target IDs from the event meta (works for both player and enemy)
+	pending_action_state["target_ids"] = meta.get("target_ids", [])
+
 	message_label.text = message
 	command_menu.visible = false
 
 	var attacker_id = meta["attacker_id"]
-	var target_id = meta.get("target_id", "")
+	var target_ids = meta.get("target_ids", [])
 	var action_type = meta["action_type"]
 
 	# Attacker animation
@@ -318,8 +318,7 @@ func _start_action_sequence(message: String, meta: Dictionary):
 	await _wait_for_animation(attacker_id, attacker_anim)
 
 	# Target hit animation (only for offensive actions)
-	var target_ids = meta.get("target_ids", [])
-	if target_ids.size() > 0 and action_type in ["attack", "skill"]:
+	if target_ids.size() > 0 and action_type in ["skill"]:
 		for tid in target_ids:
 			_play_animation(tid, "hit2")
 		await _wait_for_animation(target_ids[-1], "hit2")
@@ -338,7 +337,7 @@ func _start_action_sequence(message: String, meta: Dictionary):
 	if defeats.size() > 0:
 		for id in defeats:
 			_play_defeat_animation(id)
-		await _wait_for_animation(defeats[-1], "death")
+		# _wait_for_animation(defeats[-1], "death")
 		defeats.clear()
 
 	# Apply all buffered snapshot updates now (HP bars, resource bars, etc.)
@@ -346,10 +345,12 @@ func _start_action_sequence(message: String, meta: Dictionary):
 	if snaps.size() > 0:
 		for id in snaps:
 			_apply_snapshot_hp_ui(id, snaps[id])
+			_apply_snapshot_resources_ui(id, snaps[id])
 		snaps.clear()
 
 	animation_sequence_running = false
-	EventBus.action_animation_complete.emit()
+	pending_action_state["target_ids"].clear()
+	EventBus.action_sequence_complete.emit()
 
 func _get_anim_for_action(action_type: String) -> String:
 	match action_type:
@@ -374,6 +375,16 @@ func _get_animation_length(combatant_id: String, anim_name: String) -> float:
 # ------------------------------------------------------------
 # EventBus callbacks (stat updates, defeat, etc.)
 # ------------------------------------------------------------
+func _on_attack_hit():
+	
+	# Play hit animations on all targets
+	var target_ids = pending_action_state.get("target_ids", [])
+	print("Attack hit event triggered for targets: " + str(target_ids))
+	for tid in target_ids:
+		print("Playing hit animation for target: " + tid)
+		_play_animation(tid, "hit2")
+	# Sound is already played by the trigger
+	
 func _on_battle_initialized(party: Dictionary, enemies: Dictionary):
 	party_snapshots = party
 	enemy_snapshots = enemies
@@ -392,18 +403,26 @@ func _on_battle_initialized(party: Dictionary, enemies: Dictionary):
 	_rebuild_enemy_status(enemies)
 
 func _on_player_turn_ready(hero_snapshot: Dictionary, enemies: Dictionary, skills: Array):
+	SFXManager.play_menu_open()
 	active_hero_id = hero_snapshot["id"]
 	party_snapshots[active_hero_id] = hero_snapshot
 	enemy_snapshots = enemies
 	current_skills = skills
 
+	# --- Show turn message ---
+	message_label.text = _get_display_name(active_hero_id) + "'s turn!"
+
+	# --- Update hero HP / resource labels (like before) ---
 	for id in hero_rows:
-		var snap = party_snapshots[id]
-		if hero_labels.has(id):
-			hero_labels[id].text = "HP: " + str(snap["current_hp"]) + "/" + str(snap["max_hp"])
 		hero_rows[id].modulate = Color.WHITE if id == active_hero_id else Color(1, 1, 1, 0.5)
 
-	_rebuild_enemy_status(enemies)
+
+	# --- Show command menu & pause ATB ---
+	command_menu.visible = true
+	target_menu.visible = false
+	skill_menu.visible = false
+	item_menu.visible = false
+	EventBus.atb_pause.emit(true)
 
 func _on_combatant_snapshot_updated(snapshot: Dictionary):
 	var id = snapshot["id"]
@@ -411,16 +430,19 @@ func _on_combatant_snapshot_updated(snapshot: Dictionary):
 	elif id in enemy_snapshots: enemy_snapshots[id] = snapshot
 
 	# Resources should update instantly
-	_apply_snapshot_resources_ui(id, snapshot)
 
 	# HP changes are buffered during an animation sequence
 	if animation_sequence_running:
 		pending_action_state["snapshots"][id] = snapshot
 		return
+
+	# If not mid‑animation, apply immediately	
 	_apply_snapshot_hp_ui(id, snapshot)
+	_apply_snapshot_resources_ui(id, snapshot)
+
 
 		
-func _on_damage_dealt(attacker_id: String, target_id: String, amount: int):
+func _on_damage_dealt(target_id: String, amount: int):
 	# Store for later (shown during animation sequence)
 	var dmg_dict: Dictionary = pending_action_state["damages"]
 	dmg_dict[target_id] = dmg_dict.get(target_id, 0) + amount
@@ -435,12 +457,12 @@ func _on_combatant_defeated(combatant_id: String):
 	
 func _on_battle_victory(exp_per_hero: Dictionary, total_gold: int):
 	if animation_sequence_running:
-		await EventBus.action_animation_complete
+		await EventBus.action_sequence_complete
 	_show_victory(exp_per_hero, total_gold)
 
 func _on_battle_defeat():
 	if animation_sequence_running:
-		await EventBus.action_animation_complete
+		await EventBus.action_sequence_complete
 	_show_defeat()
 
 func _show_victory(exp_per_hero: Dictionary, total_gold: int):
@@ -495,17 +517,20 @@ func _on_atb_progress_updated(combatant_id: String, progress: float):
 # UI actions (buttons)
 # ------------------------------------------------------------
 func _on_attack_pressed():
+	SFXManager.play_menu_click()
 	command_menu.visible = false
 	var action_data = { "type": "attack" }
 	_open_target_menu(TARGET_ENEMY, action_data)
 
 func _on_defend_pressed():
+	SFXManager.play_menu_click()
 	command_menu.visible = false
 	var action_data = { "type": "defend" }
-	EventBus.atb_pause.emit(false)             # ← unpause
+	EventBus.atb_pause.emit(false)             
 	EventBus.action_selected.emit(active_hero_id, action_data)
 
 func _on_skills_pressed():
+	SFXManager.play_menu_click()
 	command_menu.visible = false
 	skill_menu.visible = true
 	for child in skill_buttons_container.get_children():
@@ -516,6 +541,7 @@ func _on_skills_pressed():
 		var affordable: bool = info["affordable"]
 
 		var btn = Button.new()
+		btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		btn.text = skill.skill_name + " (" + skill.resource_type + ": " + str(skill.resource_cost) + ")"
 		btn.disabled = not affordable
 		if not affordable:
@@ -524,6 +550,7 @@ func _on_skills_pressed():
 		skill_buttons_container.add_child(btn)
 
 func _on_skill_selected(skill: SkillData):
+	SFXManager.play_menu_click()
 	skill_menu.visible = false
 	var action_data = {
 		"type": "skill", 
@@ -532,26 +559,8 @@ func _on_skill_selected(skill: SkillData):
 	}
 
 	match skill.target_type:
-		"self":
-			action_data["target_ids"] = [active_hero_id]
-			EventBus.atb_pause.emit(false)
-			EventBus.action_selected.emit(active_hero_id, action_data)
-
-		"all_enemies":
-			var ids = []
-			for enemy_id in enemy_snapshots:
-				if enemy_snapshots[enemy_id]["is_alive"]:
-					ids.append(enemy_id)
-			action_data["target_ids"] = ids
-			EventBus.atb_pause.emit(false)
-			EventBus.action_selected.emit(active_hero_id, action_data)
-
-		"all_allies":
-			var ids = []
-			for hero_id in party_snapshots:
-				if party_snapshots[hero_id]["is_alive"]:
-					ids.append(hero_id)
-			action_data["target_ids"] = ids
+		"self", "all_enemies", "all_allies":
+			action_data["target_ids"] = _collect_target_ids(skill.target_type)
 			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 
@@ -563,6 +572,7 @@ func _on_skill_selected(skill: SkillData):
 				
 	
 func _on_item_pressed():
+	SFXManager.play_menu_click()
 	command_menu.visible = false
 	item_menu.visible = true
 	for child in item_buttons_container.get_children():
@@ -570,11 +580,13 @@ func _on_item_pressed():
 	for item_id in GameState.inventory:
 		var item_data = GameState.item_database[item_id]
 		var btn = Button.new()
+		btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		btn.text = item_data.item_name + " x" + str(GameState.inventory[item_id])
 		btn.pressed.connect(func(): _on_item_selected(item_id))
 		item_buttons_container.add_child(btn)
 
 func _on_item_selected(item_id: String):
+	SFXManager.play_menu_click()
 	item_menu.visible = false
 	var item_data = GameState.item_database[item_id]
 	var action_data = {
@@ -583,24 +595,8 @@ func _on_item_selected(item_id: String):
 		"item_name": item_data.item_name 
 	}
 	match item_data.target_type:
-		"self":
-			action_data["target_ids"] = [active_hero_id]
-			EventBus.atb_pause.emit(false)
-			EventBus.action_selected.emit(active_hero_id, action_data)
-		"all_enemies":
-			var ids = []
-			for enemy_id in enemy_snapshots:
-				if enemy_snapshots[enemy_id]["is_alive"]:
-					ids.append(enemy_id)
-			action_data["target_ids"] = ids
-			EventBus.atb_pause.emit(false)
-			EventBus.action_selected.emit(active_hero_id, action_data)
-		"all_allies":
-			var ids = []
-			for hero_id in party_snapshots:
-				if party_snapshots[hero_id]["is_alive"]:
-					ids.append(hero_id)
-			action_data["target_ids"] = ids
+		"self", "all_enemies", "all_allies":
+			action_data["target_ids"] = _collect_target_ids(item_data.target_type)
 			EventBus.atb_pause.emit(false)
 			EventBus.action_selected.emit(active_hero_id, action_data)
 		_:   # single_enemy or single_ally
@@ -615,6 +611,24 @@ func _on_item_selected(item_id: String):
 # ------------------------------------------------------------
 # Apply a single snapshot to the UI (HP bars, resource labels)
 # ------------------------------------------------------------
+func _collect_target_ids(target_type: String) -> Array:
+	match target_type:
+		"self":
+			return [active_hero_id]
+		"all_enemies":
+			var ids = []
+			for enemy_id in enemy_snapshots:
+				if enemy_snapshots[enemy_id]["is_alive"]:
+					ids.append(enemy_id)
+			return ids
+		"all_allies":
+			var ids = []
+			for hero_id in party_snapshots:
+				if party_snapshots[hero_id]["is_alive"]:
+					ids.append(hero_id)
+			return ids
+	return []
+
 func _apply_snapshot_resources_ui(id: String, snapshot: Dictionary):
 	"""Update resource labels immediately (MP, Stamina, Ammo)."""
 	if not hero_resource_labels.has(id):
@@ -633,6 +647,18 @@ func _apply_snapshot_hp_ui(id: String, snapshot: Dictionary):
 		hero_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
 	elif enemy_labels.has(id):
 		enemy_labels[id].text = "HP: " + str(snapshot["current_hp"]) + "/" + str(snapshot["max_hp"])
+
+	# If HP is 0, also apply defeat UI changes immediately (greying out, etc.)
+	if snapshot["current_hp"] <= 0:
+		_apply_snapshot_defeat_ui(id)
+
+
+func _apply_snapshot_defeat_ui(id: String):
+		# Grey out UI labels
+	if hero_labels.has(id):
+		hero_labels[id].modulate = Color.RED
+	elif enemy_labels.has(id):
+		enemy_labels[id].modulate = Color.RED
 
 
 func _build_intro_message(names: Array) -> String:
@@ -684,13 +710,6 @@ func _play_defeat_animation(combatant_id: String):
 		var anim_name = "death"
 		if anim.has_animation(anim_name):
 			anim.play(anim_name)
-			
-			
-	# Grey out UI labels
-	if hero_labels.has(combatant_id):
-		hero_labels[combatant_id].modulate = Color.RED
-	elif enemy_labels.has(combatant_id):
-		enemy_labels[combatant_id].modulate = Color.RED
 		
 # ------------------------------------------------------------
 # Cancel (Esc) behaviour
