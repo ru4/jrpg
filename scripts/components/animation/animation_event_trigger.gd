@@ -1,13 +1,12 @@
 class_name AnimationEventTrigger
 extends Node
-signal attack_hit()
 
 ## Called by the AnimationPlayer's Call Method track
-func trigger_sound(animation_name: String) -> void:
+func trigger_attack_hit(animation_name: String) -> void:
 	match animation_name:
 		"attack":
 			SFXManager.play_attack_sound()
-			attack_hit.emit()
+			EventBus.attack_hit.emit()
 		# "hit":
 		# 	SFXManager._play_sound(SFXManager.hit_sound)
 		# "magic":

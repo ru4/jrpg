@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://b0bbe4biifcf6"]
+
+[ext_resource type="PackedScene" uid="uid://djvv0dn8dn6uw" path="res://assets/characters/models/maya/maya.glb" id="1_h5vr5"]
+[ext_resource type="Script" uid="uid://ct5kplgqmghyv" path="res://scripts/components/animation/animation_event_trigger.gd" id="2_qp85m"]
+
+[node name="maya" unique_id=1052003220 instance=ExtResource("1_h5vr5")]
+
+[node name="AnimationEventTrigger" type="Node" parent="." index="2" unique_id=1001531785]
+script = ExtResource("2_qp85m")

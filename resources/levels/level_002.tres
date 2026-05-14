@@ -30,6 +30,7 @@ script = ExtResource("3_agoxe")
 position = Vector3(0, 0, -12)
 id = "greeting1"
 dialogue_id = "greeting"
+one_shot = false
 metadata/_custom_type_script = "uid://bx1b2p4qv3qt4"
 
 [resource]

@@ -23,6 +23,8 @@ func _ready():
 	EventBus.dialogue_started.connect(_on_dialogue_started)
 	EventBus.dialogue_ended.connect(_on_dialogue_ended)
 
+	EventBus.transition_started.connect(_on_transition_started)
+	EventBus.transition_ended.connect(_on_transition_ended)
 
 func _process(delta):
 	# Lazy-find player if not found yet
@@ -53,7 +55,12 @@ func _on_dialogue_ended():
 	can_interact = true
 	dialogue_cooldown = 0.2   # small delay so the same keypress doesn't re‑trigger
 
+func _on_transition_started():
+	can_interact = false
 
+func _on_transition_ended():
+	can_interact = true
+	
 func _activate():
 	if data.one_shot:
 		GameState.set_interaction_used(data.id, true)

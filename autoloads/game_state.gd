@@ -31,9 +31,17 @@ var inventory: Dictionary = {
 	"elixir": 5
 	
 }
+# Equipment inventory (item_id -> count)
+var equipment_inventory: Dictionary = {
+	"basic_gun": 2,
+	"leather_jacket": 1
+}
 
 # item_id -> ItemData (loaded at startup)
 var item_database: Dictionary = {}
+
+# Equipped slots per hero
+var hero_equipment: Dictionary = {}   # hero_id -> { "weapon": EquipmentData, "armor": EquipmentData }
 
 
 func _ready():
@@ -67,7 +75,11 @@ func _ready():
 			file_name = dir.get_next()
 		dir.list_dir_end()
 		
-			
+	# Initialize empty equipment slots for every party member
+	for hero_id in party_members:
+		if not hero_equipment.has(hero_id):
+			hero_equipment[hero_id] = { "weapon": null, "armor": null }
+
 func get_alive_heroes() -> Array:
 	var alive = []
 	for id in party_members:
@@ -183,6 +195,50 @@ func get_available_skills(hero_id: String) -> Array[SkillData]:
 	return skills
 
 
+
+
+func get_effective_stats(hero_id: String) -> CombatantStats:
+	var base = hero_stats[hero_id]
+	var stats = base.duplicate(true)
+	var eq = hero_equipment.get(hero_id, {})
+	for slot_name in eq:
+		var item: EquipmentData = eq[slot_name]
+		if item:
+			stats.attack += item.attack_bonus
+			stats.defense += item.defense_bonus
+			stats.speed += item.speed_bonus
+			stats.magic_attack += item.magic_attack_bonus
+			stats.magic_defense += item.magic_defense_bonus
+	return stats
+
+
+func equip(hero_id: String, equipment_id: String) -> bool:
+	if not equipment_inventory.has(equipment_id) or equipment_inventory[equipment_id] <= 0:
+		return false
+	# Load the equipment resource (assuming it's in res://resources/items/equipment/)
+	var item = load("res://resources/items/equipment/" + equipment_id + ".tres") as EquipmentData
+	if not item:
+		return false
+	var slot_key = item.slot   # "weapon" or "armor"
+	var old = hero_equipment[hero_id][slot_key]
+	# Unequip old item (put it back to inventory)
+	if old:
+		equipment_inventory[old.equipment_id] = equipment_inventory.get(old.equipment_id, 0) + 1
+	# Equip new
+	hero_equipment[hero_id][slot_key] = item
+	equipment_inventory[equipment_id] -= 1
+	if equipment_inventory[equipment_id] <= 0:
+		equipment_inventory.erase(equipment_id)
+	return true
+
+func unequip(hero_id: String, slot_name: String) -> bool:
+	var item: EquipmentData = hero_equipment[hero_id][slot_name]
+	if not item:
+		return false
+	hero_equipment[hero_id][slot_name] = null
+	equipment_inventory[item.equipment_id] = equipment_inventory.get(item.equipment_id, 0) + 1
+	return true
+	
 
 func reset_to_defaults() -> void:
 	# Reset party

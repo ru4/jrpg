@@ -62,7 +62,7 @@ func _on_battle_started(encounter_data: Dictionary):
 
 	# Party
 	for hero_id in GameState.get_alive_heroes():
-		var stats = GameState.hero_stats[hero_id]
+		var stats = GameState.get_effective_stats(hero_id)
 		combatants[hero_id] = {
 			"stats": stats,
 			"is_player": true,
@@ -97,7 +97,7 @@ func _on_battle_started(encounter_data: Dictionary):
 		atb_timers[key] = 0.0
 		enemies.append(key)
 
-	await SceneDirector.load_battle(encounter_data)
+	await SceneDirector.load_battle()
 	_emit_battle_initialized()
 	EventBus.battle_event.emit({ "type": "intro", "enemy_ids": enemies })
 	battle_active = true

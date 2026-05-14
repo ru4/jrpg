@@ -110,6 +110,9 @@ func _ready():
 	EventBus.battle_defeat.connect(_on_battle_defeat)
 	EventBus.atb_progress_updated.connect(_on_atb_progress_updated)
 
+	EventBus.attack_hit.connect(_on_attack_hit)
+
+
 # ------------------------------------------------------------
 # Spawning models
 # ------------------------------------------------------------
@@ -126,10 +129,7 @@ func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -
 		model_root = model_scene.instantiate()
 	
 
-		var animation_event_trigger = model_root.get_node_or_null("AnimationEventTrigger") as AnimationEventTrigger
-		if animation_event_trigger:
-			animation_event_trigger.attack_hit.connect( _on_attack_hit)
-
+		
 		model_root.position = Vector3(start_offset + i * offset_step, 0, 0)
 		parent.add_child(model_root)
 		combatant_models[id] = model_root
@@ -138,14 +138,19 @@ func _spawn_combatants(snapshots: Dictionary, parent: Node3D, is_player: bool) -
 		_apply_outfit_override(model_root, snap)
 		# else no override – use the default model
 
+		# Register with the battle camera (if present)
+		var cam = get_node_or_null("BattleCamera") as BattleCamera
+		if cam:
+			cam.register_target(id, model_root)
+
 
 		var anim = model_root.get_node_or_null("AnimationPlayer")
 		if not anim:
 			anim = model_root.find_child("AnimationPlayer", true, false)
 		if anim:
 			combatant_anim_players[id] = anim
-			if anim.has_animation("idle"):
-				anim.play("idle")
+			if anim.has_animation("idle_battle"):
+				anim.play("idle_battle")
 		i += 1
 
 
@@ -374,7 +379,7 @@ func _get_anim_for_action(action_type: String) -> String:
 		"skill":  return "attack1"   # or "spell" if available
 		"defend": return "attack1"
 		"item":   return "attack1"
-		_:        return "idle"
+		_:        return "idle_battle"
 
 func _wait_for_animation(combatant_id: String, anim_name: String) -> void:
 	var length = _get_animation_length(combatant_id, anim_name)
@@ -410,6 +415,10 @@ func _on_battle_initialized(party: Dictionary, enemies: Dictionary):
 	combatant_models.clear()
 	combatant_anim_players.clear()
 
+	var cam = get_node_or_null("BattleCamera") as BattleCamera
+	if cam:
+		cam.targets.clear()
+		
 	_spawn_combatants(party, player_spawn, true)
 	_spawn_combatants(enemies, enemy_spawn_root, false)
 

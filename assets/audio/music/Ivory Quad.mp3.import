@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/Ivory Quad.mp3-4ce51af2301fcf0c502df2d6372eb5
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

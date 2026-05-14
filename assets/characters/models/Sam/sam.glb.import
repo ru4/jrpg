@@ -14433,7 +14433,7 @@ _subresources={
 }
 },
 "materials": {
-"Materialmat.004": {
+"Materialmat.002": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/characters/models/sam/Materialmat.tres",
 "use_external/path": "uid://vjygnlfpajfg"

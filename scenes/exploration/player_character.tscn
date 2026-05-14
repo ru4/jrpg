@@ -1,8 +1,9 @@
 [gd_scene format=3 uid="uid://0jxybpkja67h"]
 
 [ext_resource type="Script" uid="uid://dwc0nmf5vc1qs" path="res://scripts/components/movement/player_character.gd" id="1_bderl"]
-[ext_resource type="PackedScene" uid="uid://bwonmtolp0dvy" path="res://assets/characters/models/sam/sam_animated.tscn" id="2_kl2it"]
+[ext_resource type="PackedScene" uid="uid://bwonmtolp0dvy" path="res://assets/characters/models/sam/sam.tscn" id="2_kl2it"]
 [ext_resource type="Script" uid="uid://bxk2opbk1l1m7" path="res://scripts/components/animation/character_animation_controller.gd" id="3_kl2it"]
+[ext_resource type="Texture2D" uid="uid://5kt8srmtie0v" path="res://assets/textures/shadow_blob.tres" id="4_g8gqo"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bderl"]
 
@@ -33,7 +34,7 @@ node_connections = [&"output", 0, &"Locomotion"]
 [node name="PlayerCharacter" type="CharacterBody3D" unique_id=1874916136]
 script = ExtResource("1_bderl")
 
-[node name="sam" parent="." unique_id=1791595031 instance=ExtResource("2_kl2it")]
+[node name="sam" parent="." unique_id=108671742 instance=ExtResource("2_kl2it")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1920667454]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 1, 0)
@@ -48,3 +49,9 @@ root_node = NodePath("../sam")
 tree_root = SubResource("AnimationNodeBlendTree_g8gqo")
 anim_player = NodePath("../sam/AnimationPlayer")
 parameters/Locomotion/blend_position = 0.0
+
+[node name="Shadow" type="Sprite3D" parent="." unique_id=396201945]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0.05, 0)
+modulate = Color(0, 0, 0, 0.5882353)
+billboard = 1
+texture = ExtResource("4_g8gqo")

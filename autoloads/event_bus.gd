@@ -42,3 +42,9 @@ signal atb_pause(paused: bool)
 
 # save signal for manual saves and auto-saves 
 signal save_requested()
+
+signal attack_hit()
+
+
+signal transition_started()
+signal transition_ended()

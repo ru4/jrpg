@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3 uid="uid://c08tngclnex7y"]
+
+[ext_resource type="Script" uid="uid://cmukqpevjr2qq" path="res://resources/items/equipment/EquipmentData.gd" id="1_hdbdc"]
+
+[resource]
+script = ExtResource("1_hdbdc")
+equipment_id = "basic_gun"
+equipment_name = "Basic Gun"
+attack_bonus = 1
+metadata/_custom_type_script = "uid://cmukqpevjr2qq"

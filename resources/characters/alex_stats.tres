@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CombatantStats" format=3 uid="uid://w0e5h10skw6t"]
 
 [ext_resource type="Script" uid="uid://bw0i3u6gbb0kx" path="res://resources/characters/combatant_stats.gd" id="1_61upi"]
-[ext_resource type="PackedScene" uid="uid://bwonmtolp0dvy" path="res://assets/characters/models/sam/sam_animated.tscn" id="1_jdcr6"]
+[ext_resource type="PackedScene" uid="uid://ditbfbuu8ctr8" path="res://assets/characters/models/alex/alex.tscn" id="1_jdcr6"]
 [ext_resource type="Script" uid="uid://v8xy4768dbkx" path="res://resources/skills/SkillData.gd" id="3_jdcr6"]
 
 [resource]

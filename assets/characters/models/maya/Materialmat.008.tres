@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://clxsk25nfuqnv"]
+
+[ext_resource type="Texture2D" uid="uid://bha4juqnow4no" path="res://assets/characters/models/maya/maya_texture_pbr_20250901.png" id="1_fep8n"]
+
+[resource]
+resource_name = "Materialmat.008"
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.8, 0.8, 0.8, 1)
+albedo_texture = ExtResource("1_fep8n")

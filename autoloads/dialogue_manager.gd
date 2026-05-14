@@ -3,6 +3,13 @@ extends CanvasLayer
 var dialogue_box_scene: PackedScene = preload("res://scenes/ui/dialogue_box.tscn")
 var current_box: Node = null
 
+func _ready():
+	EventBus.transition_started.connect(_on_transition_started)
+
+func _on_transition_started():
+	if current_box:
+		end_dialogue()
+		
 func start_dialogue(dialogue_resource: Resource):
 	# Remove previous box if any
 	if current_box:

@@ -9,6 +9,8 @@ var pending_level_data: LevelData = null   # remember what level to reload after
 
 var pending_spawn_name: String = "PlayerSpawn"
 var restore_player_position: bool = false
+var is_transitioning: bool = false
+
 
 
 func _ready():
@@ -41,6 +43,10 @@ func continue_game() -> void:
 
 
 func load_exploration(level_data: LevelData, spawn_name: String = "PlayerSpawn") -> void:
+	if is_transitioning: return
+	is_transitioning = true
+	EventBus.transition_started.emit()
+
 	pending_level_data = level_data
 	pending_spawn_name = spawn_name #remember spawn for after battle
 	GameState.current_level_path = level_data.resource_path
@@ -58,8 +64,14 @@ func load_exploration(level_data: LevelData, spawn_name: String = "PlayerSpawn")
 	current_screen = level
 	await TransitionManager.fade_clear()
 	
+	is_transitioning = false
+	EventBus.transition_ended.emit()
 		
-func load_battle(encounter_data: Dictionary) -> void:
+func load_battle() -> void:
+	if is_transitioning: return
+	is_transitioning = true
+	EventBus.transition_started.emit()
+
 	MusicManager.play_battle_music()
 	await TransitionManager.fade_to_black()
 	_clear_screen()
@@ -67,18 +79,18 @@ func load_battle(encounter_data: Dictionary) -> void:
 	get_tree().root.add_child(battle)
 	current_screen = battle
 	await TransitionManager.fade_clear()
+	
+	is_transitioning = false
+	EventBus.transition_ended.emit()
 
 func return_to_exploration() -> void:
+	
 	MusicManager.resume_area_music()
 	
 	if pending_level_data:
 		restore_player_position = true   
 		load_exploration(pending_level_data, pending_spawn_name)   # ← use remembered spawn
-
-var previous_level_path: String = ""
-var previous_spawn_point: String = ""
-
-
+	
 
 func load_level_from_path(level_path: String, spawn_name: String = "PlayerSpawn") -> void:
 	restore_player_position = false
